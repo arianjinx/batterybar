@@ -3,7 +3,7 @@ import BatteryBarCore
 
 /// The menubar item: icon, hover bubble and click menu. Everything shown comes from the `Battery` it is given.
 final class StatusController: NSObject, NSMenuDelegate {
-  private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+  private let item = Signature.shared.statusItem(length: NSStatusItem.variableLength)
   private let menu = NSMenu()
   private let popover = NSPopover()
   private let bubbleLabel = NSTextField(labelWithString: "")
