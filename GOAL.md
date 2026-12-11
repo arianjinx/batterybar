@@ -11,7 +11,7 @@ BatteryBar climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a 
 | R4 | Never slow | Memory | physical footprint of the installed app in MB (`--device`), lower is better | 27.0 MB | the empty status item plus 2 MB: 13.0 MB |
 | R5 | A person | Taste | the owner signs off on the icon, bubble and menu in a light and a dark menu bar | manual | the owner's yes |
 
-The baseline ran on `3a1661a` with the scaffold on top, on Darwin arm64, Apple M4, 10 cores. R3 is noisy: three samples that day read 28.4/s, 56.9/s and 60.1/s against 0.0/s to 0.1/s for the empty item, so compare paired runs. A fresh launch of `9814f14` read 0.2/s and 12.0 MB, so the baseline's 60.1/s and 27.0 MB came from a process up since the morning. Whether wakeups grow with uptime is not measured yet.
+The baseline ran on `3a1661a` with the scaffold on top, on Darwin arm64, Apple M4, 10 cores. Its R3 of 60.1/s was a meter bug: `top` without `-c d` prints the idle wakeups since the process started, and the meter divided that by 10. With `-c d` the same app, up 2 h 45 min, read 0.0/s, the same as the empty item. Memory did grow with uptime: 12.0 MB fresh, 25.0 MB after 2 h 45 min.
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. The gate holds the leak law: gitleaks over every commit, no home path or hostname in a tracked file, and no third-party package, so there is no dependency to audit. The app reads only battery state, which is not personal data, and makes no network call. Framework, architecture and layout are free choices made for those laws.
 

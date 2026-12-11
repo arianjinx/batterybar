@@ -96,7 +96,7 @@ if [ "$device" = 1 ]; then
     "$tmp/floor" &
     floor_pid=$!
     sleep 3
-    top -l 2 -s 10 -pid "$pid" -pid "$floor_pid" -stats pid,idlew >"$tmp/top.txt"
+    top -l 2 -s 10 -c d -pid "$pid" -pid "$floor_pid" -stats pid,idlew >"$tmp/top.txt"
     wakeups() { awk -v p="$1" '$1 == p { n = $2 } END { sub(/[^0-9]+$/, "", n); printf "%.1f", n / 10 }' "$tmp/top.txt"; }
     footprint_mb() {
       footprint -p "$1" 2>/dev/null | awk '/phys_footprint:/ { v = $2; u = $3
