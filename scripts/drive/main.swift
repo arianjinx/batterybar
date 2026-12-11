@@ -30,13 +30,16 @@ func settings(_ change: (inout Settings) -> Void) -> Settings {
 
 let iconScenes: [(String, Battery?, Settings)] = [
   ("53% outline", Battery(percent: 53, charge: .discharging(minutesLeft: 88)), Settings()),
-  ("100% charging", Battery(percent: 100, charge: .charging(minutesToFull: 1)), Settings()),
+  ("99% charging", Battery(percent: 99, charge: .charging(minutesToFull: 1)), Settings()),
+  ("100% charged, plugged in", Battery(percent: 100, charge: .full), Settings()),
+  ("80% on hold, plugged in", Battery(percent: 80, charge: .notCharging), Settings()),
   ("8% low power", Battery(percent: 8, charge: .discharging(minutesLeft: 9), lowPowerMode: true), Settings()),
   ("64% charging, low power", Battery(percent: 64, charge: .charging(minutesToFull: 30), lowPowerMode: true), Settings()),
   ("53% no sign", Battery(percent: 53, charge: .discharging(minutesLeft: 88)), settings { $0.percentSign = false }),
   ("53% filled", Battery(percent: 53, charge: .discharging(minutesLeft: 88)), settings { $0.iconStyle = .filled }),
   ("8% filled", Battery(percent: 8, charge: .discharging(minutesLeft: 9)), settings { $0.iconStyle = .filled }),
-  ("100% filled", Battery(percent: 100, charge: .full), settings { $0.iconStyle = .filled }),
+  ("100% filled, plugged in", Battery(percent: 100, charge: .full), settings { $0.iconStyle = .filled }),
+  ("0% filled", Battery(percent: 0, charge: .discharging(minutesLeft: 1)), settings { $0.iconStyle = .filled }),
   ("77 filled, charging", Battery(percent: 77, charge: .charging(minutesToFull: 30)),
    settings { $0.iconStyle = .filled; $0.percentSign = false }),
   ("no battery", nil, Settings()),
@@ -81,7 +84,7 @@ func settingsWindow(_ directory: String) {
     ("dark", .darkAqua, settings { $0.iconStyle = .filled; $0.hide = .whenFull; $0.lowThresholds = [30, 15, 5]; $0.sound = false }),
   ]
   for (name, look, settings) in scenes {
-    let controller = SettingsWindow(settings: settings, onChange: { _ in }, onClose: {})
+    let controller = SettingsWindow(settings: settings, onChange: { _ in }, onReset: { Settings() }, onClose: {})
     controller.preview(Battery(percent: 64, charge: .charging(minutesToFull: 40)))
     guard let window = NSApp.windows.last(where: { $0.title == "BatteryBar Settings" }), let view = window.contentView else {
       fatalError("the Settings window was not created")
@@ -99,6 +102,119 @@ func settingsWindow(_ directory: String) {
     write(rep, "\(directory)/settings-\(name).png")
     window.close()
   }
+}
+
+func snapshot(_ view: NSView, _ look: NSAppearance.Name, _ path: String, background: Bool = false) {
+  view.appearance = NSAppearance(named: look)
+  view.layoutSubtreeIfNeeded()
+  if background {
+    view.wantsLayer = true
+    NSAppearance(named: look)!.performAsCurrentDrawingAppearance {
+      view.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+    }
+  }
+  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+  NSAppearance(named: look)!.performAsCurrentDrawingAppearance { view.cacheDisplay(in: view.bounds, to: rep) }
+  write(rep, path)
+}
+
+/// The hover bubble for each kind of reading, in light and dark, drawn from its own panel without showing it.
+func bubbles(_ directory: String) {
+  let anchorItem = NSStatusBar.system.statusItem(withLength: 24)
+  defer { NSStatusBar.system.removeStatusItem(anchorItem) }
+  guard let anchor = anchorItem.button else { fatalError("no status item button to anchor the bubble") }
+  let readings: [(String, Battery?)] = [
+    ("left", Battery(percent: 53, charge: .discharging(minutesLeft: 88))),
+    ("tofull", Battery(percent: 64, charge: .charging(minutesToFull: 40))),
+    ("calculating", Battery(percent: 53, charge: .discharging(minutesLeft: nil))),
+    ("charged", Battery(percent: 100, charge: .full)),
+  ]
+  for look in [NSAppearance.Name.aqua, .darkAqua] {
+    for (name, battery) in readings {
+      let bubble = Bubble()
+      bubble.show(battery.map(Readout.bubble) ?? "No battery", under: anchor)
+      guard let panel = NSApp.windows.last(where: { $0 is NSPanel && $0.isVisible }), let view = panel.contentView else {
+        fatalError("the bubble panel was not shown")
+      }
+      snapshot(view, look, "\(directory)/bubble-\(name)-\(look == .aqua ? "light" : "dark").png")
+      bubble.close()
+    }
+  }
+}
+
+/// The Reset to Defaults… confirmation, laid out and drawn from its own window.
+func sheet(_ directory: String) {
+  let alert = SettingsWindow.resetAlert()
+  alert.layout()
+  guard let view = alert.window.contentView else { fatalError("the reset alert has no view") }
+  for look in [NSAppearance.Name.aqua, .darkAqua] {
+    snapshot(view, look, "\(directory)/reset-\(look == .aqua ? "light" : "dark").png", background: true)
+  }
+}
+
+/// The menu for each kind of reading, collapsed and with Option held, and the notification texts.
+func menus() {
+  let readings: [(String, Battery?)] = [
+    ("discharging", Battery(percent: 53, charge: .discharging(minutesLeft: 88), cycleCount: 212, healthPercent: 91, watts: -7.4)),
+    ("charging, low power", Battery(percent: 64, charge: .charging(minutesToFull: 40), watts: 31.2, adapterWatts: 96, lowPowerMode: true)),
+    ("charged", Battery(percent: 100, charge: .full, adapterWatts: 96)),
+    ("no battery", nil),
+  ]
+  for (name, battery) in readings {
+    for expanded in [false, true] {
+      let status = StatusController(openSettings: {})
+      status.update(battery, settings: settings { $0.alwaysShowDetails = expanded })
+      let menu = NSMenu()
+      status.fill(menu, expanded: expanded)
+      print("menu \(name)\(expanded ? ", expanded" : ""):")
+      for item in menu.items where !item.isHidden {
+        print(item.isSeparatorItem ? "  ----" : "  \(item.title)\(item.keyEquivalent.isEmpty ? "" : "  ⌘\(item.keyEquivalent.uppercased())")\(item.isEnabled ? "" : "  (dim)")")
+      }
+    }
+  }
+  for alert in [Alert.low(threshold: 20, percent: 20), .full] {
+    let text = Readout.notification(alert)
+    print("notification: \(text.title) | \(text.body)")
+  }
+}
+
+/// For every percent and both label forms, at 1x, 2x and 3x, the pixel rows of empty space above and below
+/// the percent's ink inside the outline. Exits 1 when they differ by more than one device pixel.
+func center() -> Bool {
+  var worst: (Int, String) = (0, "")
+  for scale in [1, 2, 3] {
+    for percentSign in [true, false] {
+      for percent in [0, 1, 7, 10, 42, 53, 88, 99, 100] {
+        let key = BatteryIcon.Key(Battery(percent: percent, charge: .discharging(minutesLeft: 60)), settings: settings { $0.percentSign = percentSign })
+        let image = BatteryIcon.image(key)
+        let w = Int(image.size.width) * scale, h = Int(image.size.height) * scale
+        let rep = NSBitmapImageRep(
+          bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+          isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        NSGraphicsContext.restoreGraphicsState()
+        func ink(_ x: Int, _ y: Int) -> Bool { (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.35 }
+        let body = Double(w) - 2 * Double(scale)
+        let band = Int(body * 0.3)..<Int(body * 0.7)
+        let inked = (0..<h).map { y in band.contains { ink($0, y) } }
+        var runs: [ClosedRange<Int>] = []
+        for (y, on) in inked.enumerated() where on {
+          if let last = runs.last, last.upperBound == y - 1 { runs[runs.count - 1] = last.lowerBound...y } else { runs.append(y...y) }
+        }
+        guard runs.count >= 3 else { print("center: FAIL, \(percent) at \(scale)x has \(runs.count) ink runs"); return false }
+        let above = runs[1].lowerBound - runs[0].upperBound - 1
+        let below = runs[runs.count - 1].lowerBound - runs[runs.count - 2].upperBound - 1
+        let off = abs(above - below)
+        if off > worst.0 { worst = (off, "\(percent)\(percentSign ? "%" : "") at \(scale)x: \(above) px above, \(below) px below") }
+      }
+    }
+    print("center \(scale)x: checked")
+  }
+  print(worst.0 <= 1 ? "center: ok, worst \(worst.0) px \(worst.1)" : "center: FAIL, \(worst.1)")
+  return worst.0 <= 1
 }
 
 /// Repeats one user action many times and fails when the footprint grows past a budget.
@@ -168,6 +284,10 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
 case "icons" where arguments.count == 2: icons(arguments[1])
 case "settings" where arguments.count == 2: settingsWindow(arguments[1])
+case "bubbles" where arguments.count == 2: bubbles(arguments[1])
+case "sheet" where arguments.count == 2: sheet(arguments[1])
+case "menus": menus()
+case "center": exit(center() ? 0 : 1)
 case "memory": exit(memory() ? 0 : 1)
 case "read": read()
 default:

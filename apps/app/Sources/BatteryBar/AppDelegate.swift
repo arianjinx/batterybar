@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var lowPowerObserver: NSObjectProtocol?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
+    NSApp.mainMenu = Self.keyboardMenu()
     Signature.shared.enableLoginOnFirstRun()
     notifier.prepare(settings)
     reader = PowerReader { [weak self] in self?.refresh() }
@@ -23,6 +24,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ) { [weak self] _ in MainActor.assumeIsolated { self?.refresh() } }
     alerts = Alerts(seed: PowerReader.read())
     refresh()
+  }
+
+  /// A menu bar app shows no main menu, but AppKit finds key equivalents there. Without it, Copy, Paste,
+  /// Select All and Undo do nothing in the thresholds field, and Command-W does not close Settings.
+  private static func keyboardMenu() -> NSMenu {
+    func menu(_ title: String, _ items: [(String, String, NSEvent.ModifierFlags, Selector)]) -> NSMenuItem {
+      let submenu = NSMenu(title: title)
+      for (name, key, modifiers, action) in items {
+        submenu.addItem(withTitle: name, action: action, keyEquivalent: key).keyEquivalentModifierMask = modifiers
+      }
+      let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+      item.submenu = submenu
+      return item
+    }
+    let main = NSMenu()
+    main.addItem(menu("BatteryBar", [("Quit BatteryBar", "q", .command, #selector(NSApplication.terminate(_:)))]))
+    main.addItem(menu("Edit", [
+      ("Undo", "z", .command, Selector(("undo:"))), ("Redo", "z", [.command, .shift], Selector(("redo:"))),
+      ("Cut", "x", .command, #selector(NSText.cut(_:))), ("Copy", "c", .command, #selector(NSText.copy(_:))),
+      ("Paste", "v", .command, #selector(NSText.paste(_:))), ("Select All", "a", .command, #selector(NSText.selectAll(_:))),
+    ]))
+    main.addItem(menu("Window", [("Close", "w", .command, #selector(NSWindow.performClose(_:)))]))
+    return main
   }
 
   /// Opening the app again from Finder shows Settings, the way back when the icon is hidden.

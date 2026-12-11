@@ -20,7 +20,10 @@ final class StatusController: NSObject, NSMenuDelegate {
     if let button = item.button {
       let hover = HoverView(frame: button.bounds)
       hover.autoresizingMask = [.width, .height]
-      hover.onEnter = { [weak self] in self?.showBubble() }
+      hover.onEnter = { [weak self, weak button] in
+        guard let self, let button, !self.bubble.isShown else { return }
+        bubble.showSoon({ [weak self] in self?.bubbleText() ?? "" }, under: button)
+      }
       hover.onExit = { [weak self] in self?.bubble.close() }
       button.addSubview(hover)
     }
@@ -33,8 +36,10 @@ final class StatusController: NSObject, NSMenuDelegate {
     if key != drawn {
       drawn = key
       item.button?.image = BatteryIcon.image(key)
-      item.button?.setAccessibilityLabel(battery.map { Readout.iconText($0) } ?? "AC power")
     }
+    item.button?.setAccessibilityLabel("Battery")
+    item.button?.setAccessibilityValue(
+      battery.map { Readout.details($0, expanded: false).joined(separator: ", ") } ?? Readout.noBattery)
     // Hiding shrinks the item to nothing. `isVisible = false` would delete its saved menu bar spot.
     let length = settings.isHidden(battery) ? 0 : NSStatusItem.variableLength
     if item.length != length {
@@ -45,34 +50,31 @@ final class StatusController: NSObject, NSMenuDelegate {
     bubble.update(bubbleText())
   }
 
-  private func showBubble() {
-    guard !bubble.isShown, let button = item.button else { return }
-    bubble.show(bubbleText(), under: button)
-  }
-
   func menuWillOpen(_ menu: NSMenu) {
     bubble.close()
     battery = PowerReader.read()
     let expanded = settings.alwaysShowDetails || NSEvent.modifierFlags.contains(.option)
-    rebuildMenu(expanded: expanded)
+    fill(menu, expanded: expanded)
   }
 
   private func bubbleText() -> String {
-    battery.map(Readout.bubble) ?? "No battery"
+    battery.map(Readout.bubble) ?? Readout.noBattery
   }
 
-  private func rebuildMenu(expanded: Bool) {
+  /// Fills `menu` with the reading's lines and the links, ending with the standard footer.
+  func fill(_ menu: NSMenu, expanded: Bool) {
     menu.removeAllItems()
-    let lines = battery.map { Readout.details($0, expanded: expanded) } ?? ["No battery · on power adapter"]
+    let lines = battery.map { Readout.details($0, expanded: expanded) } ?? Readout.noBatteryDetails
     for line in lines {
       let entry = NSMenuItem(title: line, action: nil, keyEquivalent: "")
       entry.isEnabled = false
       menu.addItem(entry)
     }
-    menu.addItem(.separator())
-    menu.addItem(link("Battery Settings…", #selector(openBatterySettings)))
-    menu.addItem(link("Notification Settings…", #selector(openNotificationSettings)))
-    menu.addItem(link("Hide System Battery Icon…", #selector(openControlCenterSettings)))
+    if battery != nil {
+      menu.addItem(.separator())
+      menu.addItem(link("Battery Settings…", #selector(openBatterySettings)))
+      menu.addItem(link("Hide System Battery Icon…", #selector(openControlCenterSettings)))
+    }
     let settingsItem = link("Settings…", #selector(showSettings))
     settingsItem.keyEquivalent = ","
     Signature.shared.menuFooter(settings: settingsItem).forEach(menu.addItem)
@@ -88,11 +90,6 @@ final class StatusController: NSObject, NSMenuDelegate {
 
   @objc private func openBatterySettings() {
     open("x-apple.systempreferences:com.apple.Battery-Settings.extension")
-  }
-
-  @objc private func openNotificationSettings() {
-    let id = Bundle.main.bundleIdentifier.map { "?id=\($0)" } ?? ""
-    open("x-apple.systempreferences:com.apple.Notifications-Settings.extension\(id)")
   }
 
   @objc private func openControlCenterSettings() {
