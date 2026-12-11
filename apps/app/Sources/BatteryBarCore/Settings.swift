@@ -9,8 +9,8 @@ public enum HidePolicy: String, Codable, CaseIterable, Sendable {
   public var title: String {
     switch self {
     case .never: "Never"
-    case .onPower: "While on power"
-    case .whenFull: "When fully charged"
+    case .onPower: "While on Power"
+    case .whenFull: "When Fully Charged"
     }
   }
 }
@@ -36,7 +36,7 @@ public struct Settings: Codable, Equatable, Sendable {
   public static let maxThresholds = 4
 
   public var lowAlerts = true
-  /// Distinct values in `thresholdRange`, highest first, at most `maxThresholds`.
+  /// Distinct values in `thresholdRange`, highest first, at most `maxThresholds`; past that the lowest, most urgent ones stay.
   public var lowThresholds = [20, 10] { didSet { lowThresholds = Self.clean(lowThresholds) } }
   public var fullAlert = true
   public var sound = true
@@ -89,6 +89,6 @@ public struct Settings: Codable, Equatable, Sendable {
   }
 
   private static func clean(_ values: [Int]) -> [Int] {
-    Array(Set(values.filter(thresholdRange.contains)).sorted(by: >).prefix(maxThresholds))
+    Array(Set(values.filter(thresholdRange.contains)).sorted().prefix(maxThresholds).reversed())
   }
 }

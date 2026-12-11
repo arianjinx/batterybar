@@ -8,29 +8,34 @@ public enum Readout {
 
   public static func bubble(_ battery: Battery) -> String {
     switch battery.charge {
-    case .discharging(let minutes): minutes.map(clock(minutes:)) ?? "Calculating…"
+    case .discharging(let minutes): minutes.map { "\(clock(minutes: $0)) left" } ?? "Calculating…"
     case .charging(let minutes): minutes.map { "\(clock(minutes: $0)) to full" } ?? "Charging"
     case .full: "Charged"
     case .notCharging: "Not charging"
     }
   }
 
+  /// The hover text and menu lines when the Mac has no battery.
+  public static let noBattery = "On power adapter"
+  public static let noBatteryDetails = ["No Battery", "Power Source: Power Adapter"]
+
   /// "H:MM".
   public static func clock(minutes: Int) -> String {
     String(format: "%d:%02d", minutes / 60, minutes % 60)
   }
 
-  /// Menu lines, top to bottom. `expanded` adds cycles, health with its condition, and the power draw.
-  /// A value that is unknown has no line.
+  /// Menu lines, top to bottom, labelled the way the macOS battery menu and System Settings label them.
+  /// `expanded` adds the cycle count, maximum capacity and the power flowing in or out. An unknown value has no line.
   public static func details(_ battery: Battery, expanded: Bool = true) -> [String] {
-    var lines = ["\(battery.percent)% · \(summary(battery.charge))", "Power source: \(source(battery))"]
+    var lines = ["\(battery.percent)% · \(summary(battery.charge))", "Power Source: \(source(battery))"]
     if battery.lowPowerMode { lines.append("Low Power Mode: On") }
     guard expanded else { return lines }
-    if let cycles = battery.cycleCount { lines.append("Cycle count: \(cycles)") }
-    if let health = battery.healthPercent, let condition = battery.condition {
-      lines.append("Health: \(health)% · \(condition.rawValue)")
+    if let cycles = battery.cycleCount { lines.append("Cycle Count: \(cycles)") }
+    if let health = battery.healthPercent { lines.append("Maximum Capacity: \(health)%") }
+    if let watts = battery.watts {
+      let label = if case .charging = battery.charge { "Charge Rate" } else { "Power Draw" }
+      lines.append(String(format: "\(label): %.1f W", abs(watts)))
     }
-    if let watts = battery.watts { lines.append(String(format: "Power: %.1f W", abs(watts))) }
     return lines
   }
 
@@ -38,7 +43,7 @@ public enum Readout {
   public static func notification(_ alert: Alert) -> (title: String, body: String) {
     switch alert {
     case .low(_, let percent): ("Battery at \(percent)%", "Connect a power adapter soon.")
-    case .full: ("Battery fully charged", "You can unplug the power adapter.")
+    case .full: ("Battery Fully Charged", "You can unplug the power adapter.")
     }
   }
 
@@ -62,7 +67,7 @@ public enum Readout {
 
   private static func source(_ battery: Battery) -> String {
     guard battery.charge.onPower else { return "Battery" }
-    return battery.adapterWatts.map { "\($0) W power adapter" } ?? "Power adapter"
+    return battery.adapterWatts.map { "\($0) W Power Adapter" } ?? "Power Adapter"
   }
 
   private static func summary(_ charge: Charge) -> String {

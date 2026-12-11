@@ -14,11 +14,11 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
     let charged = source(capacity: 100, state: "AC Power", charged: true, empty: 0, full: 0)
     let onPower = try #require(Battery.parse(powerSource: charged, registry: realRegistry(), adapter: realAdapter))
     #expect(onPower.adapterWatts == 68)
-    #expect(Readout.details(onPower, expanded: false) == ["100% · Charged", "Power source: 68 W power adapter"])
+    #expect(Readout.details(onPower, expanded: false) == ["100% · Charged", "Power Source: 68 W Power Adapter"])
     let onBattery = try #require(Battery.parse(powerSource: source(), registry: nil, adapter: realAdapter))
     #expect(onBattery.adapterWatts == nil)
     let zero = try #require(Battery.parse(powerSource: charged, registry: nil, adapter: { ["Watts": 0] }))
-    #expect(Readout.details(zero, expanded: false)[1] == "Power source: Power adapter")
+    #expect(Readout.details(zero, expanded: false)[1] == "Power Source: Power Adapter")
   }
 
   @Test func registryKeysAreEnoughToParse() throws {
@@ -50,9 +50,9 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
 
   @Test func expandedAddsCyclesHealthAndPower() throws {
     let battery = try #require(Battery.parse(powerSource: source(), registry: realRegistry()))
-    #expect(Readout.details(battery, expanded: false) == ["53% · 1:28 left", "Power source: Battery"])
+    #expect(Readout.details(battery, expanded: false) == ["53% · 1:28 left", "Power Source: Battery"])
     #expect(Readout.details(battery) == [
-      "53% · 1:28 left", "Power source: Battery", "Cycle count: 138", "Health: 86% · Good", "Power: 32.9 W",
+      "53% · 1:28 left", "Power Source: Battery", "Cycle Count: 138", "Maximum Capacity: 86%", "Power Draw: 32.9 W",
     ])
   }
 
@@ -133,7 +133,7 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
 
   @Test func notificationText() {
     #expect(Readout.notification(.low(threshold: 20, percent: 19)) == ("Battery at 19%", "Connect a power adapter soon."))
-    #expect(Readout.notification(.full).title == "Battery fully charged")
+    #expect(Readout.notification(.full).title == "Battery Fully Charged")
   }
 }
 
@@ -152,7 +152,7 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
     let partial = Settings.load(Data(#"{"hide":"sideways","sound":false,"lowThresholds":[5,150,5,0,30,40,50,60]}"#.utf8))
     #expect(partial.hide == .never)
     #expect(partial.sound == false)
-    #expect(partial.lowThresholds == [60, 50, 40, 30])
+    #expect(partial.lowThresholds == [50, 40, 30, 5])
   }
 
   @Test func thresholdsStayCleanWhenSet() {
@@ -166,6 +166,7 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
     #expect(Settings.thresholds(from: "10,20 5%") == [20, 10, 5])
     #expect(Settings.thresholds(from: "abc, 0, 100") == [])
     #expect(Settings.thresholds(from: " 30 ;30; 7 ") == [30, 7])
+    #expect(Settings.thresholds(from: "5, 10, 15, 20, 25") == [20, 15, 10, 5])
   }
 
   @Test func hidePolicy() {

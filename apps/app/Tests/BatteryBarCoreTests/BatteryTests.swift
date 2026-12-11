@@ -28,10 +28,10 @@ func realRegistry() -> [String: Any] { [
     #expect(battery.cycleCount == 138)
     #expect(battery.healthPercent == 86)
     #expect(abs(try #require(battery.watts) - (-32.86)) < 0.01)
-    #expect(Readout.bubble(battery) == "1:28")
+    #expect(Readout.bubble(battery) == "1:28 left")
     #expect(Readout.iconText(battery) == "53%")
     #expect(Readout.details(battery) == [
-      "53% · 1:28 left", "Power source: Battery", "Cycle count: 138", "Health: 86% · Good", "Power: 32.9 W",
+      "53% · 1:28 left", "Power Source: Battery", "Cycle Count: 138", "Maximum Capacity: 86%", "Power Draw: 32.9 W",
     ])
   }
 
@@ -46,7 +46,7 @@ func realRegistry() -> [String: Any] { [
   func unknownTimeMeansCalculating(minutes: Int) throws {
     let battery = try #require(Battery.parse(powerSource: source(empty: minutes), registry: nil))
     #expect(Readout.bubble(battery) == "Calculating…")
-    #expect(Readout.details(battery) == ["53% · Calculating…", "Power source: Battery"])
+    #expect(Readout.details(battery) == ["53% · Calculating…", "Power Source: Battery"])
   }
 
   @Test func missingTimeMeansCalculating() throws {
