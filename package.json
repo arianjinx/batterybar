@@ -5,9 +5,12 @@
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.5",
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "start": "swift run BatteryBar",
-    "test": "swift test",
+    "start": "bun run --cwd apps/app start",
+    "test": "bun --filter '*' test",
     "check": "scripts/verify.sh",
     "score": "scripts/score",
     "bundle": "scripts/bundle.sh",

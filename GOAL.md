@@ -22,7 +22,7 @@ Climb in order: a rung above an unmet one does not count. Speed rungs start afte
 - R3 and R4 measure the installed app. Run `bun run install:app` so it is this commit, wait 10 seconds, then `scripts/score --device`.
 - A speed claim counts only as the median of at least 6 interleaved runs, old build and new build in turn, each beside its own empty status item, with both commits written down.
 - To find a cause: for R1, the field that differs, the `Battery.parse` branch behind it, and `ioreg -rn AppleSmartBattery`. For R2, the score's `spots`. For R3, `sample <pid> 5` on the installed app. For R4, `footprint <pid>`.
-- A parse or text bug gets a test in `Tests/BatteryBarCoreTests`, built from the real dictionary that broke it.
+- A parse or text bug gets a test in `apps/app/Tests/BatteryBarCoreTests`, built from the real dictionary that broke it.
 - Never edit the meter so a miss disappears.
 
 ## Sources of truth

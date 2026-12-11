@@ -12,7 +12,7 @@ Settings… > Notifications. The first launch with an alert on asks macOS for pe
 
 ## Driving it with scripts/drive.sh
 
-The rules live in `Alerts.next`. The `battery-alerts` skill model-checks them over every reachable state: `swift test --filter AlertsModelCheck`. `AlertRules` in the tests covers named drains, such as 25 → 9 on battery.
+The rules live in `Alerts.next`. The `battery-alerts` skill model-checks them over every reachable state: `swift test --package-path apps/app --filter AlertsModelCheck`. `AlertRules` in the tests covers named drains, such as 25 → 9 on battery.
 
 ## Gotchas
 

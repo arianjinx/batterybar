@@ -1,6 +1,6 @@
 ---
 name: battery-alerts
-description: Model-check BatteryBar's low and full battery notifications. Use before committing any change to Sources/BatteryBarCore/Alerts.swift, to Charge.onPower in Battery.swift, to Settings.lowThresholds or its cleaning in Settings.swift, or to how AppDelegate seeds and feeds Alerts; and when an alert fired twice, fired on power, or did not fire.
+description: Model-check BatteryBar's low and full battery notifications. Use before committing any change to apps/app/Sources/BatteryBarCore/Alerts.swift, to Charge.onPower in Battery.swift, to Settings.lowThresholds or its cleaning in Settings.swift, or to how AppDelegate seeds and feeds Alerts; and when an alert fired twice, fired on power, or did not fire.
 ---
 
 # Battery alerts model check
@@ -12,14 +12,14 @@ description: Model-check BatteryBar's low and full battery notifications. Use be
 ## Run it
 
 ```sh
-swift test --filter AlertsModelCheck
+swift test --package-path apps/app --filter AlertsModelCheck
 ```
 
 About 1 s on an M4, and `scripts/verify.sh` runs it with every test. No tool to install: it is a Swift Testing test.
 
 ## How it works
 
-`Tests/BatteryBarCoreTests/AlertsModelCheck.swift` calls the real `Alerts.next`, not a copy. `Alerts` holds a finite state (`announcedLow` and `announcedFull`), so a breadth-first walk reaches all of it:
+`apps/app/Tests/BatteryBarCoreTests/AlertsModelCheck.swift` calls the real `Alerts.next`, not a copy. `Alerts` holds a finite state (`announcedLow` and `announcedFull`), so a breadth-first walk reaches all of it:
 
 - Launch states: `Alerts(seed:)` with no reading, a full battery, and 40% on battery.
 - Every step tries every reading: percent 0 to 100 in each `Charge` (discharging, charging, full, not charging), under every settings choice: each subset of the thresholds {10, 20, 50}, with low and full alerts each on or off. Settings may change between any two readings.
@@ -43,7 +43,7 @@ Read it as: on battery at 0%, rise to 11%, fall back to 0%, and the 10% alert ne
 
 ## Scope
 
-Covered: `Alerts.next` and `Alerts.init(seed:)` in `Sources/BatteryBarCore/Alerts.swift`, `Charge.onPower` in `Sources/BatteryBarCore/Battery.swift`, and threshold cleaning in `Sources/BatteryBarCore/Settings.swift`.
+Covered: `Alerts.next` and `Alerts.init(seed:)` in `apps/app/Sources/BatteryBarCore/Alerts.swift`, `Charge.onPower` in `apps/app/Sources/BatteryBarCore/Battery.swift`, and threshold cleaning in `apps/app/Sources/BatteryBarCore/Settings.swift`.
 
 Assumed, not checked: `AppDelegate` seeds `Alerts` with the reading at launch and passes every later reading to `next` once, in order, on the main thread; `Notifier` posts what `next` returns. Threshold values outside {10, 20, 50} behave the same, because `next` only compares the percent with each threshold. Whether macOS shows the notification is not covered.
 
@@ -58,4 +58,4 @@ Each broken variant below made the check fail with a counterexample at the sync 
 
 ## Sync
 
-Last confirmed to describe the code at commit `58bb2a0`. When `git log 58bb2a0..HEAD -- Sources/BatteryBarCore/Alerts.swift Sources/BatteryBarCore/Battery.swift Sources/BatteryBarCore/Settings.swift Sources/BatteryBar/AppDelegate.swift` shows a commit, reread those files against this page, rerun the check, and move the commit here forward only once both still hold.
+Last confirmed to describe the code at commit `58bb2a0`. When `git log 58bb2a0..HEAD -- apps/app/Sources/BatteryBarCore/Alerts.swift apps/app/Sources/BatteryBarCore/Battery.swift apps/app/Sources/BatteryBarCore/Settings.swift apps/app/Sources/BatteryBar/AppDelegate.swift` shows a commit, reread those files against this page, rerun the check, and move the commit here forward only once both still hold.

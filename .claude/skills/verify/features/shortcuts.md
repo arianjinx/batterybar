@@ -15,5 +15,5 @@ Shortcuts.app > the BatteryBar actions, or Spotlight and Siri with the phrase.
 
 ## Gotchas
 
-- The metadata comes from the `.swiftconstvalues` file `swift build` writes under `.build/out/Intermediates.noindex/BatteryBar.build/Release/BatteryBar-p.build`. If SwiftPM moves it, `bundle.sh` stops with a clear error.
+- The metadata comes from the `.swiftconstvalues` file `swift build` writes under `apps/app/.build/out/Intermediates.noindex/BatteryBar.build/Release/BatteryBar-p.build`. If SwiftPM moves it, `bundle.sh` stops with a clear error.
 - Running the action in Shortcuts.app needs a person; the CLI cannot add an app action to a shortcut.

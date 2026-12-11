@@ -2,14 +2,14 @@
 
 A macOS menubar app that replaces the system battery icon. The icon is a battery outline with the percentage inside it. Hovering shows a bubble with the time left, or the time to full while charging. Clicking opens a menu with the details. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, and the app runs only on the owner's Mac.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, and the app runs only on the owner's Mac.
 
-- `Sources/BatteryBarCore`: the pure core. `Battery` is one reading, and `Charge` says what the battery is doing. `Battery.parse` turns the IOKit power-source, registry and adapter dictionaries into a `Battery`. `Readout` turns a `Battery` into the text the app shows. `Settings` is what the user sets, saved as JSON. `Alerts` decides when to post a low or full notification.
-- `Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble (`Bubble`, one panel reused), the menu, the Settings window and the notifications, and holds the Shortcuts action (`Shortcuts.swift`). It redraws only when IOKit posts a power-source change or Low Power Mode changes, and only when the icon's `BatteryIcon.Key` changed. `BatteryBar --print` prints one reading and exits, for `scripts/score`.
+- `apps/app/Sources/BatteryBarCore`: the pure core. `Battery` is one reading, and `Charge` says what the battery is doing. `Battery.parse` turns the IOKit power-source, registry and adapter dictionaries into a `Battery`. `Readout` turns a `Battery` into the text the app shows. `Settings` is what the user sets, saved as JSON. `Alerts` decides when to post a low or full notification.
+- `apps/app/Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble (`Bubble`, one panel reused), the menu, the Settings window and the notifications, and holds the Shortcuts action (`Shortcuts.swift`). It redraws only when IOKit posts a power-source change or Low Power Mode changes, and only when the icon's `BatteryIcon.Key` changed. `BatteryBar --print` prints one reading and exits, for `scripts/score`.
 - `docs/notes/spec-2026-12-11-feature-gaps.md` lists the features and how each one works.
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
 - The packaged app adds itself to Login Items on its first run.
-- `Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item and its place in the menu bar (`menuBarOrder`, left to right), the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
+- `apps/app/Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item and its place in the menu bar (`menuBarOrder`, left to right), the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
 - The stack rules are `build/stack.md` in arianjinx-mode.
 
 ## Commands

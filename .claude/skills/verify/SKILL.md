@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive and prove BatteryBar, the macOS menu bar battery app, on this Mac. Use after any change to Sources/, scripts/bundle.sh or the menu bar behavior, to render the icon and Settings window, check memory budgets, install the app and score it against pmset. Covers the icon, hover bubble, menu, Settings, alerts, hiding and the Shortcuts action.
+description: Drive and prove BatteryBar, the macOS menu bar battery app, on this Mac. Use after any change to apps/app/Sources/, scripts/bundle.sh or the menu bar behavior, to render the icon and Settings window, check memory budgets, install the app and score it against pmset. Covers the icon, hover bubble, menu, Settings, alerts, hiding and the Shortcuts action.
 ---
 
 # Verify BatteryBar
@@ -42,7 +42,7 @@ A missing PID means the app is not running. A missing `Metadata.appintents` mean
 | `scripts/drive.sh read` | the median time of one live `PowerReader.read()`; 137 µs on power on an M4 |
 | `scripts/drive.sh memory` | 500 hover bubbles, 3,000 icon updates and 1,000 menu opens each grow the footprint less than 3 MB; exits 1 otherwise |
 | `scripts/score --no-gate --device` | R1 the reading matches `pmset -g batt`, R2 the saved menu bar spots keep their order, R3 idle wakeups, R4 footprint against an empty status item |
-| `.build/release/BatteryBar --print` | one live reading as `<percent> <state> <minutes or ->` |
+| `apps/app/.build/release/BatteryBar --print` | one live reading as `<percent> <state> <minutes or ->` |
 
 `drive.sh memory` adds a blank status item to the menu bar for about 15 seconds and flashes the bubble under it. It never touches the installed app.
 

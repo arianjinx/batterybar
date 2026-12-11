@@ -53,8 +53,8 @@ pmset_line() {
     print pct, state, mins
   }'
 }
-swift build -c release --arch arm64 --product BatteryBar >"$tmp/build.log" 2>&1 || { cat "$tmp/build.log" >&2; exit 1; }
-bin="$(swift build -c release --arch arm64 --show-bin-path)/BatteryBar"
+swift build --package-path apps/app -c release --arch arm64 --product BatteryBar >"$tmp/build.log" 2>&1 || { cat "$tmp/build.log" >&2; exit 1; }
+bin="$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)/BatteryBar"
 before=$(pmset_line)
 ours=$("$bin" --print)
 after=$(pmset_line)
@@ -72,7 +72,7 @@ r1=$(jq -n --arg ours "$ours" --arg before "$before" --arg after "$after" '
 r2=null r3=null r4=null
 if [ "$device" = 1 ]; then
   # R2: each app's saved menu bar spot, a distance from the right edge, so the leftmost app has the largest.
-  order=$(sed -n 's/.*static let menuBarOrder = \[\(.*\)\].*/\1/p' Sources/BatteryBar/Signature.swift | tr -d '"' | tr ',' '\n' | tr -d ' ')
+  order=$(sed -n 's/.*static let menuBarOrder = \[\(.*\)\].*/\1/p' apps/app/Sources/BatteryBar/Signature.swift | tr -d '"' | tr ',' '\n' | tr -d ' ')
   spots="[]"
   for app in $order; do
     spot=$(defaults read "me.arianpradana.$app" "NSStatusItem Preferred Position $app" 2>/dev/null || true)

@@ -5,22 +5,22 @@ cd "$(dirname "$0")/.."
 app=dist/BatteryBar.app
 version=$(bun -e 'console.log(require("./package.json").version ?? "0.1.0")' 2>/dev/null || echo 0.1.0)
 
-swift build -c release --arch arm64 --product BatteryBar
-bin_dir=$(swift build -c release --arch arm64 --show-bin-path)
+swift build --package-path apps/app -c release --arch arm64 --product BatteryBar
+bin_dir=$(swift build --package-path apps/app -c release --arch arm64 --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp assets/Assets.car "$app/Contents/Resources/Assets.car"
-cp assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+cp apps/app/assets/Assets.car "$app/Contents/Resources/Assets.car"
+cp apps/app/assets/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp "$bin_dir/BatteryBar" "$app/Contents/MacOS/BatteryBar"
 strip -x "$app/Contents/MacOS/BatteryBar"
 
 # The Shortcuts action: swift build writes the compile-time values of BatteryBar's App Intents, and Xcode's
 # processor turns them into Metadata.appintents, which macOS reads to list the action.
-meta=.build/appintents
+meta=apps/app/.build/appintents
 rm -rf "$meta" && mkdir -p "$meta"
-find "$PWD/Sources/BatteryBar" -name '*.swift' >"$meta/sources.txt"
-find "$PWD/.build" -path '*Release/BatteryBar-p.build/*' -name '*.swiftconstvalues' >"$meta/constvalues.txt"
+find "$PWD/apps/app/Sources/BatteryBar" -name '*.swift' >"$meta/sources.txt"
+find "$PWD/apps/app/.build" -path '*Release/BatteryBar-p.build/*' -name '*.swiftconstvalues' >"$meta/constvalues.txt"
 [ -s "$meta/constvalues.txt" ] || { echo "bundle: swift build wrote no .swiftconstvalues for BatteryBar" >&2; exit 1; }
 : >"$meta/metadata.txt"
 : >"$meta/static.txt"
