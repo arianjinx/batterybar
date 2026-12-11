@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+usage() {
+  cat <<'EOF'
+usage: scripts/drive.sh icons <file.png> | settings <dir> | memory
+Builds scripts/drive/main.swift with the app's own shell files and runs one check against fixed readings:
+  icons     every icon state in a light and a dark menu bar, as one PNG
+  settings  the Settings window in light and dark, as settings-light.png and settings-dark.png
+  memory    hover bubble, icon updates and menu opens repeated; exits 1 when the footprint grows 2 MB or more
+EOF
+}
+case ${1:-} in icons | settings | memory) ;; *) usage >&2 && exit 2 ;; esac
+
+out=.build/drive
+mkdir -p "$out"
+shell=()
+for f in Sources/BatteryBar/*.swift; do [ "$(basename "$f")" = main.swift ] || shell+=("$f"); done
+if [ ! -x "$out/drive" ] || [ -n "$(find Sources scripts/drive -name '*.swift' -newer "$out/drive")" ]; then
+  swiftc -O -parse-as-library -module-name BatteryBarCore -emit-library -static -emit-module \
+    -emit-module-path "$out" -o "$out/libBatteryBarCore.a" Sources/BatteryBarCore/*.swift
+  swiftc -O -default-isolation MainActor -I "$out" -L "$out" -lBatteryBarCore scripts/drive/main.swift "${shell[@]}" -o "$out/drive"
+fi
+"$out/drive" "$@"
