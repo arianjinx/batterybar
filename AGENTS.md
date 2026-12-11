@@ -17,21 +17,22 @@ A macOS menubar app that replaces the system battery icon. The icon is a battery
 - Gate: `scripts/verify.sh` (`bun run check`): the tests, an arm64 release build, no third-party package, and the privacy, agent-commit and secret checks. `.githooks/pre-push` runs it; `bash .agents/setup` turns the hooks on.
 - Score: `scripts/score` prints every rung of GOAL.md as JSON. `--device` adds the rungs measured on this Mac, and `--no-gate` skips R0.
 
-## Hill climb
+## Landing
 
-GOAL.md is this repo's goal: a ladder of rungs measured against what macOS itself reports, on the same Mac. `scripts/score` prints every rung's number and its first failing case. To climb it:
+- Work lands on `main`; there is no pull request. A push deploys nothing.
+- Work in your own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
+- Keep slices small and push often. End every session with nothing unpushed.
+
+## Goal
+
+GOAL.md is this repo's goal, a ladder of rungs measured against what macOS itself reports, on the same Mac. `scripts/score` prints every rung's number and its first failing case. To climb it:
 
 > /poteto-mode Hillclimb. The metric is the lowest rung in GOAL.md below its frontier, as `scripts/score --device` prints it, and the gate is `scripts/verify.sh`. Stop when every rung reaches its frontier.
 
-- Follow LOOP.md. The score in GOAL.md is the only measure of progress, and FRONTIER.jsonl is the record.
-- Own one folder. Never edit a folder another agent owns; ask the lead instead.
-- Never silence a check or weaken a test to get green. Fix the code, not the check.
-- Work in your own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
-- Keep slices small and push often. End every session with nothing unpushed.
-- The commit message is the record: what changed, then why, with the commands and the numbers. A commit that moves a rung ends with `Score: R3 60.1/s -> 0.2/s`.
-
 ## Rules
 
+- Never silence a check or weaken a test to get green. Fix the code, not the check.
+- A commit that moves a rung ends with `Score: R3 60.1/s -> 0.2/s`, after the commands and the numbers.
 - Keep parsing and text in `BatteryBarCore` with a test for it. The shell passes dictionaries in and draws what comes out.
 - Keep idle cost near zero: no repeating timer. Redraw on IOKit power-source notifications only.
 - Never read `.env`, `.env.*`, `.dev.vars` or any other secrets file.
