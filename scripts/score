@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+usage() {
+  cat <<'EOF'
+usage: scripts/score [--no-gate] [--device]
+Prints one JSON object with every rung of GOAL.md.
+  --no-gate  skip scripts/verify.sh; R0 prints "skipped"
+  --device   also measure R2 to R4 on this Mac: the saved menu bar order of the four apps, and the
+             idle wakeups and memory of the installed /Applications/BatteryBar.app against an empty
+             status item. Without it they print null.
+EOF
+}
+gate=1 device=0
+while [ $# -gt 0 ]; do
+  case $1 in
+    --no-gate) gate=0 ;;
+    --device) device=1 ;;
+    -h | --help) usage && exit 0 ;;
+    *) echo "score: unknown option $1" >&2 && usage >&2 && exit 2 ;;
+  esac
+  shift
+done
+for tool in git swift jq pmset; do
+  command -v "$tool" >/dev/null || { echo "score: $tool is missing" >&2 && exit 1; }
+done
+tmp=$(mktemp -d)
+floor_pid=""
+cleanup() {
+  [ -z "$floor_pid" ] || kill "$floor_pid" 2>/dev/null || true
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+# R0: the gate.
+r0=skipped r0_fail=""
+if [ "$gate" = 1 ]; then
+  if scripts/verify.sh >"$tmp/gate.log" 2>&1; then r0=yes; else r0=no r0_fail=$(grep -v '^\s*$' "$tmp/gate.log" | tail -1); fi
+fi
+
+# R1: BatteryBar's reading against macOS's own `pmset -g batt`: percent, state and minutes.
+# pmset is read before and after BatteryBar, so a minute that ticks between the reads still matches.
+pmset_line() {
+  pmset -g batt | awk -F'\t' '/InternalBattery/ { print $2; exit }' | awk -F'; ' '{
+    pct = $1; sub(/%.*/, "", pct)
+    state = $2; mins = "-"
+    if (state == "AC attached") state = "not-charging"
+    if (state == "finishing charge") state = "charging"
+    if ((state == "discharging" || state == "charging") && match($3, /^[0-9]+:[0-9]+/)) {
+      split(substr($3, RSTART, RLENGTH), t, ":"); mins = t[1] * 60 + t[2]
+    }
+    print pct, state, mins
+  }'
+}
+swift build -c release --arch arm64 --product BatteryBar >"$tmp/build.log" 2>&1 || { cat "$tmp/build.log" >&2; exit 1; }
+bin="$(swift build -c release --arch arm64 --show-bin-path)/BatteryBar"
+before=$(pmset_line)
+ours=$("$bin" --print)
+after=$(pmset_line)
+r1=$(jq -n --arg ours "$ours" --arg before "$before" --arg after "$after" '
+  def fields: split(" ");
+  if $ours == "none" and $before == "" then {name: "Same as macOS", score: "n/a", ours: $ours, pmset: "", first_fail: null}
+  else
+    [["percent", 0], ["state", 1], ["minutes", 2]] as $f
+    | [$f[] | select(($ours | fields)[.[1]] != ($before | fields)[.[1]] and ($ours | fields)[.[1]] != ($after | fields)[.[1]])
+        | "\(.[0]): BatteryBar \(($ours | fields)[.[1]]), pmset \(($before | fields)[.[1]])"] as $fails
+    | {name: "Same as macOS", score: "\(3 - ($fails | length))/3", pass: (3 - ($fails | length)), total: 3,
+       ours: $ours, pmset: $before, first_fail: ($fails[0] // null)}
+  end')
+
+r2=null r3=null r4=null
+if [ "$device" = 1 ]; then
+  # R2: each app's saved menu bar spot, a distance from the right edge, so the leftmost app has the largest.
+  order=$(sed -n 's/.*static let menuBarOrder = \[\(.*\)\].*/\1/p' Sources/BatteryBar/Signature.swift | tr -d '"' | tr ',' '\n' | tr -d ' ')
+  spots="[]"
+  for app in $order; do
+    spot=$(defaults read "me.arianpradana.$app" "NSStatusItem Preferred Position $app" 2>/dev/null || true)
+    spots=$(jq -c --arg app "$app" --arg spot "$spot" '. + [{app: $app, spot: ($spot | if . == "" then null else tonumber end)}]' <<<"$spots")
+  done
+  r2=$(jq -c '
+    (map(select(.spot == null)) | map("\(.app): no saved spot")) as $missing
+    | ([range(0; length - 1) as $i | select(.[$i].spot != null and .[$i + 1].spot != null and .[$i].spot <= .[$i + 1].spot)
+        | "\(.[$i].app) (\(.[$i].spot)) is not left of \(.[$i + 1].app) (\(.[$i + 1].spot))"]) as $out
+    | (length - ($missing | length)) as $saved
+    | {name: "Menu bar order", score: "\(if ($out | length) > 0 then 0 else $saved end)/\(length)",
+       pass: (if ($out | length) > 0 then 0 else $saved end), total: length, spots: ., first_fail: (($out + $missing)[0] // null)}' <<<"$spots")
+
+  # R3 and R4: the installed app beside an empty status item, over the same 10 seconds.
+  pid=$(pgrep -f '^/Applications/BatteryBar.app/Contents/MacOS/BatteryBar$' | head -1 || true)
+  if [ -z "$pid" ]; then
+    r3='{"name":"Idle wakeups","score":null,"first_fail":"/Applications/BatteryBar.app is not running; run bun run install:app"}'
+    r4='{"name":"Memory","score":null,"first_fail":"/Applications/BatteryBar.app is not running; run bun run install:app"}'
+  else
+    swiftc -O scripts/empty-status-item.swift -o "$tmp/floor" 2>"$tmp/floor.log" || { cat "$tmp/floor.log" >&2; exit 1; }
+    "$tmp/floor" &
+    floor_pid=$!
+    sleep 3
+    top -l 2 -s 10 -pid "$pid" -pid "$floor_pid" -stats pid,idlew >"$tmp/top.txt"
+    wakeups() { awk -v p="$1" '$1 == p { n = $2 } END { sub(/[^0-9]+$/, "", n); printf "%.1f", n / 10 }' "$tmp/top.txt"; }
+    footprint_mb() {
+      footprint -p "$1" 2>/dev/null | awk '/phys_footprint:/ { v = $2; u = $3
+        if (u == "KB") v /= 1024; if (u == "GB") v *= 1024; printf "%.1f", v; exit }'
+    }
+    ours_w=$(wakeups "$pid") floor_w=$(wakeups "$floor_pid")
+    ours_m=$(footprint_mb "$pid") floor_m=$(footprint_mb "$floor_pid")
+    r3=$(jq -nc --argjson ours "$ours_w" --argjson floor "$floor_w" '{name: "Idle wakeups", unit: "per second, lower is better",
+      score: $ours, frontier: $floor, first_fail: (if $ours > $floor then "BatteryBar \($ours)/s idle, an empty status item \($floor)/s" else null end)}')
+    r4=$(jq -nc --argjson ours "$ours_m" --argjson floor "$floor_m" '{name: "Memory", unit: "MB footprint, lower is better",
+      score: $ours, frontier: ($floor + 2), floor: $floor, first_fail: (if $ours > $floor + 2 then "BatteryBar \($ours) MB, an empty status item \($floor) MB" else null end)}')
+  fi
+fi
+
+jq -n --arg commit "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +dirty)" \
+  --arg hw "$(uname -sm), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
+  --arg r0 "$r0" --arg r0f "$r0_fail" --argjson r1 "$r1" --argjson r2 "$r2" --argjson r3 "$r3" --argjson r4 "$r4" '{
+  commit: $commit, hardware: $hw,
+  R0: {name: "Gate", score: $r0, first_fail: (if $r0f == "" then null else $r0f end)},
+  R1: $r1, R2: $r2, R3: $r3, R4: $r4}'

@@ -1,9 +1,13 @@
-.ref/
+.env
+.env.*
+.dev.vars
 .build/
 dist/
-/todo.md
-/.audit/
-/decisions.tsv
 .swiftpm/
 .DS_Store
 /.claude/worktrees/
+/FEATURE-GAPS.md
+/todo.md
+/.audit/
+/decisions.tsv
+/decision.tsv

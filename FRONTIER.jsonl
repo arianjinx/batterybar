@@ -1,0 +1,6 @@
+{"date":"2026-12-11","rung":"R0","score":"yes","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: scripts/verify.sh passed: 9 tests, arm64 release build, no third-party package, privacy, agent and gitleaks checks"}
+{"date":"2026-12-11","rung":"R1","score":"3/3","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: BatteryBar --print 29 discharging 63 matched pmset -g batt on percent, state and minutes"}
+{"date":"2026-12-11","rung":"R2","score":"3/4","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: dimmer 330, eyebreak 320, prayertime 310 saved in order; batterybar has no saved spot"}
+{"date":"2026-12-11","rung":"R3","score":"60.1/s","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: installed app, 10 s of top idle wakeups; empty status item 0.1/s. Earlier samples 28.4/s and 56.9/s"}
+{"date":"2026-12-11","rung":"R4","score":"27.0 MB","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: footprint phys_footprint of the installed app; empty status item 11.0 MB"}
+{"date":"2026-12-11","rung":"R5","score":"manual","commit":"3a1661a+scaffold","accepted":true,"note":"the owner has not signed off on the icon, bubble and menu in light and dark"}

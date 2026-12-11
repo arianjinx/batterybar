@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# BatteryBar is an AppKit app: the gate and the meter need macOS with Swift 6.2, jq and gitleaks.
+# A Linux cloud machine can edit and read the repo, but only a Mac can build or measure it.
+if [ "$(uname)" != Darwin ]; then
+  echo "setup: BatteryBar builds only on macOS; scripts/verify.sh and scripts/score need a Mac" >&2
+  exit 0
+fi
+for tool in git swift jq; do
+  command -v "$tool" >/dev/null || { echo "setup: $tool is missing" >&2 && exit 1; }
+done
+if ! command -v gitleaks >/dev/null; then
+  command -v brew >/dev/null || { echo "setup: install gitleaks (https://github.com/gitleaks/gitleaks)" >&2 && exit 1; }
+  brew install gitleaks
+fi
+git config core.hooksPath .githooks
+echo "setup: ready"

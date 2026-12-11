@@ -7,7 +7,9 @@
     "start": "swift run BatteryBar",
     "test": "swift test",
     "check": "scripts/verify.sh",
+    "score": "scripts/score",
     "bundle": "scripts/bundle.sh",
-    "install:app": "scripts/bundle.sh --install"
+    "install:app": "scripts/bundle.sh --install",
+    "prepare": "git config core.hooksPath .githooks || true"
   }
 }

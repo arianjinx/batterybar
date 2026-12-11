@@ -5,6 +5,12 @@ cd "$(dirname "$0")/.."
 swift test
 swift build -c release --arch arm64
 
+# Dependencies: none. A third-party package needs a dependency audit rung in scripts/score first.
+if [ "$(swift package dump-package | jq '.dependencies | length')" != 0 ]; then
+  echo "verify: Package.swift adds a third-party package; add an audit rung to scripts/score before it lands" >&2
+  exit 1
+fi
+
 # Privacy: no tracked file names this computer or its home folder.
 privacy=(-e "$HOME/")
 if [ "$(uname)" = Darwin ]; then privacy+=(-e "$(scutil --get LocalHostName)"); fi
