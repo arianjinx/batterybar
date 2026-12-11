@@ -3,7 +3,7 @@ import Testing
 import BatteryBarCore
 
 @Test func `a reset leaves only the defaults, the menu bar spot and the login record`() throws {
-  let domain = "me.arianpradana.batterybar.reset-test-\(UUID().uuidString)"
+  let domain = "me.arianpradana.batterybar.reset-test"
   let defaults = try #require(UserDefaults(suiteName: domain))
   defer { defaults.removePersistentDomain(forName: domain) }
   var changed = Settings()
