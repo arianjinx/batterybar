@@ -52,9 +52,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     render()
   }
 
+  /// Every saved setting goes, and the icon, menu and alerts follow at once.
+  private func resetToDefaults() -> Settings {
+    ResetToDefaults.run()
+    settings = Settings.load(UserDefaults.standard.data(forKey: Self.settingsKey))
+    notifier.prepare(settings)
+    render()
+    return settings
+  }
+
   private func showSettings() {
     let window = settingsWindow ?? SettingsWindow(
-      settings: settings, onChange: { [weak self] in self?.apply($0) }, onClose: { [weak self] in self?.settingsWindow = nil })
+      settings: settings, onChange: { [weak self] in self?.apply($0) },
+      onReset: { [unowned self] in resetToDefaults() }, onClose: { [weak self] in self?.settingsWindow = nil })
     settingsWindow = window
     window.preview(battery)
     window.show()

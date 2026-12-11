@@ -9,6 +9,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private var settings: Settings
   private var battery: Battery?
   private let onChange: (Settings) -> Void
+  private let onReset: () -> Settings
   private let onClose: () -> Void
 
   private let lowAlerts = NSButton(checkboxWithTitle: "Notify when the battery falls to", target: nil, action: nil)
@@ -23,9 +24,13 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let lightPreview = NSImageView()
   private let darkPreview = NSImageView()
 
-  init(settings: Settings, onChange: @escaping (Settings) -> Void, onClose: @escaping () -> Void) {
+  init(
+    settings: Settings, onChange: @escaping (Settings) -> Void, onReset: @escaping () -> Settings,
+    onClose: @escaping () -> Void
+  ) {
     self.settings = settings
     self.onChange = onChange
+    self.onReset = onReset
     self.onClose = onClose
     super.init()
     for control in [lowAlerts, fullAlert, sound, percentSign, details, hide, style, thresholds] as [NSControl] {
@@ -71,6 +76,20 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     onChange(settings)
   }
 
+  @objc private func confirmReset() {
+    let alert = NSAlert()
+    alert.messageText = "Reset BatteryBar to its defaults?"
+    alert.informativeText =
+      "Alerts, the icon and the menu go back to their defaults. Start at Login and the menu bar spot stay as they are."
+    alert.addButton(withTitle: "Reset").hasDestructiveAction = true
+    alert.addButton(withTitle: "Cancel")
+    alert.beginSheetModal(for: window) { [unowned self] response in
+      guard response == .alertFirstButtonReturn else { return }
+      settings = onReset()
+      sync()
+    }
+  }
+
   private func sync() {
     lowAlerts.state = settings.lowAlerts ? .on : .off
     thresholds.stringValue = settings.thresholdText
@@ -86,6 +105,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
 
   private func layout() -> NSView {
     let notificationSettings = NSButton(title: "Notification Settings…", target: self, action: #selector(openNotificationSettings))
+    let reset = NSButton(title: "Reset to Defaults…", target: self, action: #selector(confirmReset))
     let rows: [NSView] = [
       heading("Notifications"),
       row(lowAlerts, thresholds, NSTextField(labelWithString: "%")),
@@ -99,6 +119,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
       row(NSTextField(labelWithString: "Preview:"), bar(lightPreview, .aqua), bar(darkPreview, .darkAqua)),
       heading("Menu"),
       details,
+      reset,
       Signature.shared.creditButton(),
     ]
     let stack = NSStackView(views: rows)
@@ -109,6 +130,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     stack.setCustomSpacing(18, after: notificationSettings)
     stack.setCustomSpacing(18, after: rows[9])
     stack.setCustomSpacing(20, after: details)
+    stack.setCustomSpacing(8, after: reset)
     return stack
   }
 
