@@ -6,6 +6,7 @@ A macOS menubar app that replaces the system battery icon. The icon is a battery
 - `Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble and the menu. It redraws only when IOKit posts a power-source change.
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
 - The packaged app adds itself to Login Items on its first run.
+- `Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard.
 
 ## Commands
 

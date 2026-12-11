@@ -78,10 +78,7 @@ final class StatusController: NSObject, NSMenuDelegate {
     menu.addItem(.separator())
     menu.addItem(link("Battery Settings…", #selector(openBatterySettings)))
     menu.addItem(link("Hide System Battery Icon…", #selector(openControlCenterSettings)))
-    menu.addItem(.separator())
-    let quit = NSMenuItem(title: "Quit BatteryBar", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-    quit.target = NSApp
-    menu.addItem(quit)
+    Signature.shared.menuFooter().forEach(menu.addItem)
   }
 
   private func link(_ title: String, _ action: Selector) -> NSMenuItem {

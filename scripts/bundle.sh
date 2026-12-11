@@ -20,13 +20,15 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>BatteryBar</string>
   <key>CFBundleDisplayName</key><string>BatteryBar</string>
-  <key>CFBundleIdentifier</key><string>app.batterybar</string>
+  <key>CFBundleIdentifier</key><string>me.arianpradana.batterybar</string>
   <key>CFBundleExecutable</key><string>BatteryBar</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Arian Pradana · arianpradana.me</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

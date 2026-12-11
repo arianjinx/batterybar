@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var reader: PowerReader?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    LoginItem.registerOnFirstRun()
+    Signature.shared.enableLoginOnFirstRun()
     let reader = PowerReader { [weak self] in self?.refresh() }
     self.reader = reader
     refresh()
