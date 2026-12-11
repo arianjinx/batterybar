@@ -6,7 +6,6 @@ dist/
 .swiftpm/
 .DS_Store
 /.claude/worktrees/
-/FEATURE-GAPS.md
 /todo.md
 /.audit/
 /decisions.tsv

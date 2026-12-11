@@ -4,3 +4,6 @@
 {"date":"2026-12-11","rung":"R3","score":"60.1/s","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: installed app, 10 s of top idle wakeups; empty status item 0.1/s. Earlier samples 28.4/s and 56.9/s"}
 {"date":"2026-12-11","rung":"R4","score":"27.0 MB","commit":"3a1661a+scaffold","accepted":true,"note":"baseline: footprint phys_footprint of the installed app; empty status item 11.0 MB"}
 {"date":"2026-12-11","rung":"R5","score":"manual","commit":"3a1661a+scaffold","accepted":true,"note":"the owner has not signed off on the icon, bubble and menu in light and dark"}
+{"date":"2026-12-11","rung":"R2","score":"4/4","commit":"9814f14","accepted":true,"note":"the installed 9814f14 build saved batterybar 300; dimmer 330, eyebreak 320, prayertime 310, batterybar 300 in order"}
+{"date":"2026-12-11","rung":"R3","score":"0.2/s","commit":"9814f14","accepted":true,"note":"a fresh install 57 s after launch, empty status item 0.3/s. The 60.1/s baseline came from a process running since the morning; whether wakeups grow with uptime is not checked yet, so remeasure after a few hours"}
+{"date":"2026-12-11","rung":"R4","score":"12.0 MB","commit":"9814f14","accepted":true,"note":"a fresh install, empty status item 11.0 MB. The 27.0 MB baseline came from a long-running process"}
