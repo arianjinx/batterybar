@@ -14,4 +14,4 @@ Nothing is deployed. The app is built on a Mac and installed to /Applications, a
 | `scripts/verify.sh` | The gate every push runs |
 | `scripts/score --device` | Prints the score of every rung in [GOAL.md](GOAL.md) |
 
-The stack standard is in [docs/STACK.md](docs/STACK.md), and the rules for agents in [AGENTS.md](AGENTS.md).
+The stack rules are in `build/stack.md` in arianjinx-mode, and the rules for agents in [AGENTS.md](AGENTS.md).

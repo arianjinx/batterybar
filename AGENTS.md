@@ -7,7 +7,7 @@ A macOS menubar app that replaces the system battery icon. The icon is a battery
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
 - The packaged app adds itself to Login Items on its first run.
 - `Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item and its place in the menu bar (`menuBarOrder`, left to right), the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
-- The stack standard is `docs/STACK.md`, a pointer to `arianjinx/standards`.
+- The stack rules are `build/stack.md` in arianjinx-mode.
 
 ## Commands
 
