@@ -2,6 +2,8 @@
 
 A macOS menubar app that replaces the system battery icon. The icon is a battery outline with the percentage inside it. Hovering shows a bubble with the time left, or the time to full while charging. Clicking opens a menu with the details. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
+Kind: native Swift, a SwiftPM macOS menu-bar app, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, and the app runs only on the owner's Mac.
+
 - `Sources/BatteryBarCore`: the pure core. `Battery` is one reading, and `Charge` says what the battery is doing. `Battery.parse` turns the IOKit power-source and registry dictionaries into a `Battery`. `Readout` turns a `Battery` into the text the app shows.
 - `Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble and the menu. It redraws only when IOKit posts a power-source change. `BatteryBar --print` prints one reading and exits, for `scripts/score`.
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
@@ -14,14 +16,23 @@ A macOS menubar app that replaces the system battery icon. The icon is a battery
 - Run: `bun run start`
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/BatteryBar.app`. `bun run install:app` also copies it to /Applications and opens it.
-- Gate: `scripts/verify.sh` (`bun run check`): the tests, an arm64 release build, no third-party package, and the privacy, agent-commit and secret checks. `.githooks/pre-push` runs it; `bash .agents/setup` turns the hooks on.
+- Gate: `scripts/verify.sh` (`bun run check`). The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, no third-party package, and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun and gitleaks.
 - Score: `scripts/score` prints every rung of GOAL.md as JSON. `--device` adds the rungs measured on this Mac, and `--no-gate` skips R0.
+
+## Where work runs
+
+- An orb on Linux edits the repo and runs `VERIFY_SKIP_APP=1 scripts/verify.sh`. Export it before a push there, so the pre-push hook skips the app half.
+- The Mac runs the full gate, `scripts/score --device` and `bun run install:app`. Code that needs the Mac waits for a Mac pass.
 
 ## Landing
 
 - Work lands on `main`; there is no pull request. A push deploys nothing.
 - Work in your own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
 - Keep slices small and push often. End every session with nothing unpushed.
+
+## Deploys
+
+Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again.
 
 ## Goal
 
