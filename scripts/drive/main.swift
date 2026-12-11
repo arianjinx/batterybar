@@ -149,12 +149,28 @@ func memory() -> Bool {
   return passed
 }
 
+/// The median time of one live `PowerReader.read()`, the work behind every refresh and menu open.
+func read() {
+  let rounds = 9, perRound = 300
+  var medians: [Double] = []
+  for _ in 0..<rounds {
+    let start = DispatchTime.now().uptimeNanoseconds
+    for _ in 0..<perRound { autoreleasepool { _ = PowerReader.read() } }
+    medians.append(Double(DispatchTime.now().uptimeNanoseconds - start) / Double(perRound) / 1000)
+  }
+  let sorted = medians.sorted()
+  let on = PowerReader.read()?.charge.onPower == true ? "on power" : "on battery"
+  print(String(format: "read: median %.1f us per reading over %d rounds of %d (min %.1f, max %.1f), %@",
+    sorted[rounds / 2], rounds, perRound, sorted[0], sorted[rounds - 1], on))
+}
+
 let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
 case "icons" where arguments.count == 2: icons(arguments[1])
 case "settings" where arguments.count == 2: settingsWindow(arguments[1])
 case "memory": exit(memory() ? 0 : 1)
+case "read": read()
 default:
-  FileHandle.standardError.write(Data("usage: drive icons <file.png> | settings <dir> | memory\n".utf8))
+  FileHandle.standardError.write(Data("usage: drive icons <file.png> | settings <dir> | memory | read\n".utf8))
   exit(2)
 }

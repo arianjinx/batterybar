@@ -12,13 +12,35 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
 @Suite struct Details {
   @Test func adapterWattsOnlyOnPower() throws {
     let charged = source(capacity: 100, state: "AC Power", charged: true, empty: 0, full: 0)
-    let onPower = try #require(Battery.parse(powerSource: charged, registry: realRegistry(), adapter: realAdapter()))
+    let onPower = try #require(Battery.parse(powerSource: charged, registry: realRegistry(), adapter: realAdapter))
     #expect(onPower.adapterWatts == 68)
     #expect(Readout.details(onPower, expanded: false) == ["100% · Charged", "Power source: 68 W power adapter"])
-    let onBattery = try #require(Battery.parse(powerSource: source(), registry: nil, adapter: realAdapter()))
+    let onBattery = try #require(Battery.parse(powerSource: source(), registry: nil, adapter: realAdapter))
     #expect(onBattery.adapterWatts == nil)
-    let zero = try #require(Battery.parse(powerSource: charged, registry: nil, adapter: ["Watts": 0]))
+    let zero = try #require(Battery.parse(powerSource: charged, registry: nil, adapter: { ["Watts": 0] }))
     #expect(Readout.details(zero, expanded: false)[1] == "Power source: Power adapter")
+  }
+
+  @Test func registryKeysAreEnoughToParse() throws {
+    var full = realRegistry()
+    full["ExternalConnected"] = true
+    full["FullyCharged"] = false
+    full["ChargerData"] = ["NotChargingReason": 4_194_305, "IsCharging": 0]
+    full["AdapterDetails"] = realAdapter()
+    full["AppleRawMaxCapacity"] = 5396
+    full["DesignCapacity"] = 6249
+    let kept = full.filter { Battery.registryKeys.contains($0.key) }
+    #expect(kept.count < full.count)
+    #expect(Battery.parse(powerSource: source(), registry: kept) == Battery.parse(powerSource: source(), registry: full))
+  }
+
+  @Test func adapterIsReadOnlyOnPower() throws {
+    var asked = 0
+    let adapter: () -> [String: Any]? = { asked += 1; return realAdapter() }
+    _ = Battery.parse(powerSource: source(), registry: nil, adapter: adapter)
+    #expect(asked == 0)
+    _ = Battery.parse(powerSource: source(state: "AC Power", charging: true, empty: nil, full: 30), registry: nil, adapter: adapter)
+    #expect(asked == 1)
   }
 
   @Test(arguments: [(86, "Good"), (80, "Good"), (79, "Fair"), (60, "Fair"), (59, "Poor")])
@@ -45,7 +67,7 @@ func reading(_ percent: Int, _ charge: Charge) -> Battery { Battery(percent: per
 
   @Test func shortcutReturnsEveryDetail() throws {
     let charged = source(capacity: 100, state: "AC Power", charged: true, empty: 0, full: 0)
-    let onPower = try #require(Battery.parse(powerSource: charged, registry: realRegistry(), adapter: realAdapter()))
+    let onPower = try #require(Battery.parse(powerSource: charged, registry: realRegistry(), adapter: realAdapter))
     #expect(Readout.shortcut(onPower) == """
       Level: 100%
       Power adapter: Connected, 68 W

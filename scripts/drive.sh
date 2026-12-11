@@ -4,14 +4,15 @@ cd "$(dirname "$0")/.."
 
 usage() {
   cat <<'EOF'
-usage: scripts/drive.sh icons <file.png> | settings <dir> | memory
+usage: scripts/drive.sh icons <file.png> | settings <dir> | memory | read
 Builds scripts/drive/main.swift with the app's own shell files and runs one check against fixed readings:
   icons     every icon state in a light and a dark menu bar, as one PNG
   settings  the Settings window in light and dark, as settings-light.png and settings-dark.png
-  memory    hover bubble, icon updates and menu opens repeated; exits 1 when the footprint grows 2 MB or more
+  read      the median time of one live PowerReader.read()
+  memory    hover bubble, icon updates and menu opens repeated; exits 1 when the footprint grows 3 MB or more
 EOF
 }
-case ${1:-} in icons | settings | memory) ;; *) usage >&2 && exit 2 ;; esac
+case ${1:-} in icons | settings | memory | read) ;; *) usage >&2 && exit 2 ;; esac
 
 out=.build/drive
 mkdir -p "$out"

@@ -1,10 +1,15 @@
 import Foundation
 
 extension Battery {
+  /// The AppleSmartBattery registry properties `parse` reads. Reading only these costs a tenth of copying them all.
+  public static let registryKeys = ["CycleCount", "Voltage", "Amperage", "AppleRawMaxCapacity", "DesignCapacity", "BatteryData"]
+
   /// Builds a reading from one IOPS description dictionary, the AppleSmartBattery registry properties and
-  /// `IOPSCopyExternalPowerAdapterDetails`. Returns nil for anything that is not the internal battery or lacks
-  /// capacity keys.
-  public static func parse(powerSource: [String: Any], registry: [String: Any]?, adapter: [String: Any]? = nil) -> Battery? {
+  /// `IOPSCopyExternalPowerAdapterDetails`, which `adapter` returns and `parse` calls only while on power.
+  /// Returns nil for anything that is not the internal battery or lacks capacity keys.
+  public static func parse(
+    powerSource: [String: Any], registry: [String: Any]?, adapter: () -> [String: Any]? = { nil }
+  ) -> Battery? {
     guard powerSource["Type"] as? String == "InternalBattery",
       let current = int(powerSource["Current Capacity"]),
       let max = int(powerSource["Max Capacity"]), max > 0
@@ -29,7 +34,7 @@ extension Battery {
       cycleCount: registry.flatMap { int($0["CycleCount"]) },
       healthPercent: registry.flatMap(health),
       watts: registry.flatMap(watts),
-      adapterWatts: onAC ? adapter.flatMap { int($0["Watts"]) }.flatMap { $0 > 0 ? $0 : nil } : nil,
+      adapterWatts: onAC ? adapter().flatMap { int($0["Watts"]) }.flatMap { $0 > 0 ? $0 : nil } : nil,
       lowPowerMode: bool(powerSource["LPM Active"])
     )
   }

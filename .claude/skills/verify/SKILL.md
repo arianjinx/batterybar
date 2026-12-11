@@ -39,6 +39,7 @@ A missing PID means the app is not running. A missing `Metadata.appintents` mean
 |---|---|
 | `scripts/drive.sh icons <file.png>` | every icon state in a light and a dark bar: outline, charging bolt, Low Power dot, no percent sign, filled style, no battery |
 | `scripts/drive.sh settings <dir>` | `settings-light.png` with defaults and `settings-dark.png` with every option changed, rendered without showing the window |
+| `scripts/drive.sh read` | the median time of one live `PowerReader.read()`; 137 µs on power on an M4 |
 | `scripts/drive.sh memory` | 500 hover bubbles, 3,000 icon updates and 1,000 menu opens each grow the footprint less than 3 MB; exits 1 otherwise |
 | `scripts/score --no-gate --device` | R1 the reading matches `pmset -g batt`, R2 the saved menu bar spots keep their order, R3 idle wakeups, R4 footprint against an empty status item |
 | `.build/release/BatteryBar --print` | one live reading as `<percent> <state> <minutes or ->` |
