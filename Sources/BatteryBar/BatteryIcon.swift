@@ -3,7 +3,9 @@ import BatteryBarCore
 
 /// The menubar image: a battery outline with the percent inside, plus a bolt while charging. Template, so it follows light and dark.
 enum BatteryIcon {
-  private static let body = NSSize(width: 25, height: 13)
+  private static let height: CGFloat = 13
+  private static let minBodyWidth: CGFloat = 25
+  private static let padding: CGFloat = 3.5
   private static let nubWidth: CGFloat = 2
   private static let boltWidth: CGFloat = 8
 
@@ -11,9 +13,11 @@ enum BatteryIcon {
     guard let battery else { return text("AC") }
     var isCharging = false
     if case .charging = battery.charge { isCharging = true }
+    let label = Readout.iconText(battery) as NSString
+    let body = NSSize(width: max(minBodyWidth, ceil(label.size(withAttributes: inside).width) + padding * 2), height: height)
     let width = body.width + nubWidth + (isCharging ? boltWidth : 0)
-    let image = NSImage(size: NSSize(width: width, height: body.height), flipped: false) { _ in
-      draw(battery, charging: isCharging)
+    let image = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
+      draw(label, in: body, charging: isCharging)
       return true
     }
     image.isTemplate = true
@@ -23,7 +27,7 @@ enum BatteryIcon {
   private static func text(_ string: String) -> NSImage {
     let attributes: [NSAttributedString.Key: Any] = [.font: font(size: 13), .foregroundColor: NSColor.black]
     let size = (string as NSString).size(withAttributes: attributes)
-    let image = NSImage(size: NSSize(width: ceil(size.width), height: body.height), flipped: false) { rect in
+    let image = NSImage(size: NSSize(width: ceil(size.width), height: height), flipped: false) { rect in
       (string as NSString).draw(at: NSPoint(x: 0, y: (rect.height - size.height) / 2), withAttributes: attributes)
       return true
     }
@@ -35,7 +39,11 @@ enum BatteryIcon {
     .monospacedDigitSystemFont(ofSize: size, weight: .semibold)
   }
 
-  private static func draw(_ battery: Battery, charging: Bool) {
+  private static var inside: [NSAttributedString.Key: Any] {
+    [.font: font(size: 9.5), .foregroundColor: NSColor.black]
+  }
+
+  private static func draw(_ string: NSString, in body: NSSize, charging: Bool) {
     NSColor.black.setStroke()
     NSColor.black.setFill()
     let outline = NSRect(x: 0.5, y: 0.5, width: body.width - 1, height: body.height - 1)
@@ -45,8 +53,7 @@ enum BatteryIcon {
     let nub = NSRect(x: body.width, y: body.height / 2 - 2, width: nubWidth - 0.5, height: 4)
     NSBezierPath(roundedRect: nub, xRadius: 1, yRadius: 1).fill()
 
-    let string = Readout.iconText(battery).replacingOccurrences(of: "%", with: "") as NSString
-    let attributes: [NSAttributedString.Key: Any] = [.font: font(size: 9.5), .foregroundColor: NSColor.black]
+    let attributes = inside
     let size = string.size(withAttributes: attributes)
     string.draw(
       at: NSPoint(x: (body.width - size.width) / 2, y: (body.height - size.height) / 2 + 0.5),
