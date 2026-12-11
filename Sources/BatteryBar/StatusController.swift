@@ -1,75 +1,69 @@
 import AppKit
 import BatteryBarCore
 
-/// The menubar item: icon, hover bubble and click menu. Everything shown comes from the `Battery` it is given.
+/// The menubar item: icon, hover bubble and click menu. Everything shown comes from the `Battery` and `Settings` it is given.
 final class StatusController: NSObject, NSMenuDelegate {
   private let item = Signature.shared.statusItem(length: NSStatusItem.variableLength)
   private let menu = NSMenu()
-  private let popover = NSPopover()
-  private let bubbleLabel = NSTextField(labelWithString: "")
+  private let bubble = Bubble()
+  private let openSettings: () -> Void
   private var battery: Battery?
+  private var settings = Settings()
+  private var drawn: BatteryIcon.Key?
 
-  override init() {
+  init(openSettings: @escaping () -> Void) {
+    self.openSettings = openSettings
     super.init()
-    configureBubble()
     menu.delegate = self
+    menu.autoenablesItems = false
     item.menu = menu
     if let button = item.button {
       let hover = HoverView(frame: button.bounds)
       hover.autoresizingMask = [.width, .height]
       hover.onEnter = { [weak self] in self?.showBubble() }
-      hover.onExit = { [weak self] in self?.popover.close() }
+      hover.onExit = { [weak self] in self?.bubble.close() }
       button.addSubview(hover)
     }
   }
 
-  func update(_ battery: Battery?) {
+  func update(_ battery: Battery?, settings: Settings) {
     self.battery = battery
-    item.button?.image = BatteryIcon.image(for: battery)
-    item.button?.setAccessibilityLabel(battery.map(Readout.iconText) ?? "AC power")
-    if popover.isShown { bubbleLabel.stringValue = bubbleText() }
+    self.settings = settings
+    let key = BatteryIcon.Key(battery, settings: settings)
+    if key != drawn {
+      drawn = key
+      item.button?.image = BatteryIcon.image(key)
+      item.button?.setAccessibilityLabel(battery.map { Readout.iconText($0) } ?? "AC power")
+    }
+    // Hiding shrinks the item to nothing. `isVisible = false` would delete its saved menu bar spot.
+    let length = settings.isHidden(battery) ? 0 : NSStatusItem.variableLength
+    if item.length != length {
+      item.length = length
+      item.button?.isHidden = length == 0
+      if length == 0 { bubble.close() }
+    }
+    bubble.update(bubbleText())
   }
 
   private func showBubble() {
-    guard !popover.isShown, let button = item.button else { return }
-    bubbleLabel.stringValue = bubbleText()
-    bubbleLabel.sizeToFit()
-    popover.contentSize = NSSize(width: bubbleLabel.frame.width + 40, height: bubbleLabel.frame.height + 28)
-    popover.contentViewController?.view.frame.size = popover.contentSize
-    popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    guard !bubble.isShown, let button = item.button else { return }
+    bubble.show(bubbleText(), under: button)
   }
 
   func menuWillOpen(_ menu: NSMenu) {
-    popover.close()
-    rebuildMenu()
+    bubble.close()
+    battery = PowerReader.read()
+    let expanded = settings.alwaysShowDetails || NSEvent.modifierFlags.contains(.option)
+    rebuildMenu(expanded: expanded)
   }
 
   private func bubbleText() -> String {
     battery.map(Readout.bubble) ?? "No battery"
   }
 
-  private func configureBubble() {
-    bubbleLabel.font = .monospacedDigitSystemFont(ofSize: 20, weight: .medium)
-    bubbleLabel.alignment = .center
-    bubbleLabel.sizeToFit()
-    let content = NSView()
-    bubbleLabel.translatesAutoresizingMaskIntoConstraints = false
-    content.addSubview(bubbleLabel)
-    NSLayoutConstraint.activate([
-      bubbleLabel.centerXAnchor.constraint(equalTo: content.centerXAnchor),
-      bubbleLabel.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-    ])
-    let controller = NSViewController()
-    controller.view = content
-    popover.contentViewController = controller
-    popover.behavior = .applicationDefined
-    popover.animates = true
-  }
-
-  private func rebuildMenu() {
+  private func rebuildMenu(expanded: Bool) {
     menu.removeAllItems()
-    menu.autoenablesItems = false
-    let lines = battery.map(Readout.details) ?? ["No battery · on power adapter"]
+    let lines = battery.map { Readout.details($0, expanded: expanded) } ?? ["No battery · on power adapter"]
     for line in lines {
       let entry = NSMenuItem(title: line, action: nil, keyEquivalent: "")
       entry.isEnabled = false
@@ -77,8 +71,11 @@ final class StatusController: NSObject, NSMenuDelegate {
     }
     menu.addItem(.separator())
     menu.addItem(link("Battery Settings…", #selector(openBatterySettings)))
+    menu.addItem(link("Notification Settings…", #selector(openNotificationSettings)))
     menu.addItem(link("Hide System Battery Icon…", #selector(openControlCenterSettings)))
-    Signature.shared.menuFooter().forEach(menu.addItem)
+    let settingsItem = link("Settings…", #selector(showSettings))
+    settingsItem.keyEquivalent = ","
+    Signature.shared.menuFooter(settings: settingsItem).forEach(menu.addItem)
   }
 
   private func link(_ title: String, _ action: Selector) -> NSMenuItem {
@@ -87,8 +84,15 @@ final class StatusController: NSObject, NSMenuDelegate {
     return entry
   }
 
+  @objc private func showSettings() { openSettings() }
+
   @objc private func openBatterySettings() {
     open("x-apple.systempreferences:com.apple.Battery-Settings.extension")
+  }
+
+  @objc private func openNotificationSettings() {
+    let id = Bundle.main.bundleIdentifier.map { "?id=\($0)" } ?? ""
+    open("x-apple.systempreferences:com.apple.Notifications-Settings.extension\(id)")
   }
 
   @objc private func openControlCenterSettings() {

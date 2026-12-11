@@ -21,14 +21,17 @@ final class PowerReader {
   }
 
   /// The internal battery now, or nil on a Mac without one.
-  func read() -> Battery? {
+  static func read() -> Battery? {
     guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
       let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
     else { return nil }
+    let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any]
     for entry in list {
-      guard let description = IOPSGetPowerSourceDescription(info, entry)?.takeUnretainedValue() as? [String: Any]
+      guard let description = IOPSGetPowerSourceDescription(info, entry)?.takeUnretainedValue() as? [String: Any],
+        var battery = Battery.parse(powerSource: description, registry: registry(), adapter: adapter)
       else { continue }
-      if let battery = Battery.parse(powerSource: description, registry: Self.registry()) { return battery }
+      battery.lowPowerMode = battery.lowPowerMode || ProcessInfo.processInfo.isLowPowerModeEnabled
+      return battery
     }
     return nil
   }

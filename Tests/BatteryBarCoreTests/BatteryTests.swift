@@ -31,7 +31,7 @@ func realRegistry() -> [String: Any] { [
     #expect(Readout.bubble(battery) == "1:28")
     #expect(Readout.iconText(battery) == "53%")
     #expect(Readout.details(battery) == [
-      "53% · 1:28 left", "Power source: Battery", "Cycle count: 138", "Health: 86%", "Power: 32.9 W",
+      "53% · 1:28 left", "Power source: Battery", "Cycle count: 138", "Health: 86% · Good", "Power: 32.9 W",
     ])
   }
 

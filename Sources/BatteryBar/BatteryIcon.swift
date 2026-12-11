@@ -1,8 +1,26 @@
 import AppKit
 import BatteryBarCore
 
-/// The menubar image: a battery outline with the percent inside, plus a bolt while charging. Template, so it follows light and dark.
+/// The menubar image: a battery with the percent inside, a bolt while charging and a dot while Low Power Mode is on.
+/// Template, so it follows light and dark.
 enum BatteryIcon {
+  /// Everything the image depends on. Equal keys draw the same image, so the caller redraws only on a change.
+  struct Key: Equatable {
+    var label: String?
+    var level: Int
+    var charging: Bool
+    var lowPower: Bool
+    var style: IconStyle
+
+    init(_ battery: Battery?, settings: Settings) {
+      label = battery.map { Readout.iconText($0, percentSign: settings.percentSign) }
+      level = battery?.percent ?? 0
+      if case .charging = battery?.charge { charging = true } else { charging = false }
+      lowPower = battery?.lowPowerMode ?? false
+      style = settings.iconStyle
+    }
+  }
+
   /// The battery body. The canvas is one point taller and even, so a menu bar of 22 or 24 points
   /// centers it on whole pixels even at 1x; `draw` snaps the body inside it.
   private static let height: CGFloat = 13
@@ -11,19 +29,28 @@ enum BatteryIcon {
   private static let padding: CGFloat = 3.5
   private static let nubWidth: CGFloat = 2
   private static let boltWidth: CGFloat = 8
+  private static let markWidth: CGFloat = 6
+  private static let fillInset: CGFloat = 2
+  private static let besideGap: CGFloat = 3
 
-  static func image(for battery: Battery?) -> NSImage {
-    guard let battery else { return text("AC") }
-    var isCharging = false
-    if case .charging = battery.charge { isCharging = true }
-    let label = Readout.iconText(battery) as NSString
-    let body = NSSize(width: max(minBodyWidth, ceil(label.size(withAttributes: inside).width) + padding * 2), height: height)
-    let width = body.width + nubWidth + (isCharging ? boltWidth : 0)
-    let image = NSImage(size: NSSize(width: width, height: canvasHeight), flipped: false) { _ in
+  static func image(_ key: Key) -> NSImage {
+    guard let label = key.label else { return text("AC") }
+    let string = label as NSString
+    let filled = key.style == .filled
+    let besideWidth = filled ? ceil(string.size(withAttributes: beside).width) + besideGap : 0
+    let body = NSSize(
+      width: filled ? minBodyWidth : max(minBodyWidth, ceil(string.size(withAttributes: inside).width) + padding * 2),
+      height: height)
+    let width = besideWidth + body.width + nubWidth + (key.charging ? boltWidth : 0) + (key.lowPower ? markWidth : 0)
+    let image = NSImage(size: NSSize(width: width, height: canvasHeight), flipped: false) { rect in
+      if filled {
+        let size = string.size(withAttributes: beside)
+        string.draw(at: NSPoint(x: 0, y: snap((rect.height - size.height) / 2)), withAttributes: beside)
+      }
       let lift = NSAffineTransform()
-      lift.translateX(by: 0, yBy: snap((canvasHeight - height) / 2))
+      lift.translateX(by: besideWidth, yBy: snap((canvasHeight - height) / 2))
       lift.concat()
-      draw(label, in: body, charging: isCharging)
+      draw(filled ? nil : string, in: body, key: key)
       return true
     }
     image.isTemplate = true
@@ -49,7 +76,12 @@ enum BatteryIcon {
     [.font: font(size: 9.5), .foregroundColor: NSColor.black]
   }
 
-  private static func draw(_ string: NSString, in body: NSSize, charging: Bool) {
+  private static var beside: [NSAttributedString.Key: Any] {
+    [.font: font(size: 12), .foregroundColor: NSColor.black]
+  }
+
+  /// Draws the body. With a string, the percent sits inside the outline; without one, the body fills to the level.
+  private static func draw(_ string: NSString?, in body: NSSize, key: Key) {
     NSColor.black.setStroke()
     NSColor.black.setFill()
     let outline = NSRect(x: 0.5, y: 0.5, width: body.width - 1, height: body.height - 1)
@@ -59,15 +91,26 @@ enum BatteryIcon {
     let nub = NSRect(x: body.width, y: body.height / 2 - 2, width: nubWidth - 0.5, height: 4)
     NSBezierPath(roundedRect: nub, xRadius: 1, yRadius: 1).fill()
 
-    // Center the ink, not the line box, which adds descender room under the digits.
-    // The ink of every digit and % sets the baseline, so it holds for any font and any percent.
-    let attributes = inside
-    let ink = ("0123456789%" as NSString).boundingRect(with: .zero, options: [.usesDeviceMetrics], attributes: attributes)
-    let width = string.size(withAttributes: attributes).width
-    let baseline = snap(body.height / 2 - ink.midY)
-    string.draw(with: NSRect(x: (body.width - width) / 2, y: baseline, width: width, height: ink.maxY), options: [], attributes: attributes)
+    if let string {
+      // Center the ink, not the line box, which adds descender room under the digits.
+      // The ink of every digit and % sets the baseline, so it holds for any font and any percent.
+      let attributes = inside
+      let ink = ("0123456789%" as NSString).boundingRect(with: .zero, options: [.usesDeviceMetrics], attributes: attributes)
+      let width = string.size(withAttributes: attributes).width
+      let baseline = snap(body.height / 2 - ink.midY)
+      string.draw(with: NSRect(x: (body.width - width) / 2, y: baseline, width: width, height: ink.maxY), options: [], attributes: attributes)
+    } else {
+      let full = body.width - fillInset * 2
+      let level = NSRect(x: fillInset, y: fillInset, width: max(1, full * CGFloat(key.level) / 100), height: body.height - fillInset * 2)
+      NSBezierPath(roundedRect: level, xRadius: 1.5, yRadius: 1.5).fill()
+    }
 
-    if charging { bolt(in: NSRect(x: body.width + nubWidth + 1, y: snap((body.height - 11) / 2), width: boltWidth - 1.5, height: 11)).fill() }
+    var x = body.width + nubWidth + 1
+    if key.charging {
+      bolt(in: NSRect(x: x, y: snap((body.height - 11) / 2), width: boltWidth - 1.5, height: 11)).fill()
+      x += boltWidth
+    }
+    if key.lowPower { NSBezierPath(ovalIn: NSRect(x: x, y: snap(body.height / 2 - 2), width: 4, height: 4)).fill() }
   }
 
   /// A lightning bolt whose ink fills `rect` exactly, so centering the rect centers the bolt.
