@@ -59,8 +59,12 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-codesign --force --sign - "$app"
+# The hardened runtime stops another process from loading code into the app, such as through DYLD_INSERT_LIBRARIES.
+codesign --force --options runtime --sign - "$app"
 codesign --verify --strict "$app"
+signature=$(codesign --display --verbose "$app" 2>&1)
+grep -q '^CodeDirectory .*flags=.*runtime' <<<"$signature" \
+  || { echo "bundle: $app is not signed with the hardened runtime" >&2; exit 1; }
 echo "built $app"
 
 if [ "${1:-}" = "--install" ]; then
