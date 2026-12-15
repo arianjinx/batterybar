@@ -1,7 +1,6 @@
 import AppKit
 import BatteryBarCore
 
-/// The menubar item: icon, hover bubble and click menu. Everything shown comes from the `Battery` and `Settings` it is given.
 final class StatusController: NSObject, NSMenuDelegate {
   private let item = Signature.shared.statusItem(length: NSStatusItem.variableLength)
   private let menu = NSMenu()
@@ -17,12 +16,13 @@ final class StatusController: NSObject, NSMenuDelegate {
     menu.delegate = self
     menu.autoenablesItems = false
     item.menu = menu
+    item.button?.setAccessibilityLabel("Battery")
     if let button = item.button {
       let hover = HoverView(frame: button.bounds)
       hover.autoresizingMask = [.width, .height]
       hover.onEnter = { [weak self, weak button] in
         guard let self, let button, !self.bubble.isShown else { return }
-        bubble.showSoon({ [weak self] in self?.bubbleText() ?? "" }, under: button)
+        bubble.showAfterHoverDelay({ [weak self] in self?.bubbleText() ?? "" }, under: button)
       }
       hover.onExit = { [weak self] in self?.bubble.close() }
       button.addSubview(hover)
@@ -37,17 +37,19 @@ final class StatusController: NSObject, NSMenuDelegate {
       drawn = key
       item.button?.image = BatteryIcon.image(key)
     }
-    item.button?.setAccessibilityLabel("Battery")
     item.button?.setAccessibilityValue(
       battery.map { Readout.details($0, expanded: false).joined(separator: ", ") } ?? Readout.noBattery)
-    // Hiding shrinks the item to nothing. `isVisible = false` would delete its saved menu bar spot.
-    let length = settings.isHidden(battery) ? 0 : NSStatusItem.variableLength
-    if item.length != length {
-      item.length = length
-      item.button?.isHidden = length == 0
-      if length == 0 { bubble.close() }
-    }
+    setHidden(settings.isHidden(battery))
     bubble.update(bubbleText())
+  }
+
+  /// Shrinks the item to zero length, because `isVisible = false` deletes its saved menu bar spot.
+  private func setHidden(_ hidden: Bool) {
+    let length = hidden ? 0 : NSStatusItem.variableLength
+    guard item.length != length else { return }
+    item.length = length
+    item.button?.isHidden = hidden
+    if hidden { bubble.close() }
   }
 
   func menuWillOpen(_ menu: NSMenu) {
@@ -61,7 +63,6 @@ final class StatusController: NSObject, NSMenuDelegate {
     battery.map(Readout.bubble) ?? Readout.noBattery
   }
 
-  /// Fills `menu` with the reading's lines and the links, ending with the standard footer.
   func fill(_ menu: NSMenu, expanded: Bool) {
     menu.removeAllItems()
     let lines = battery.map { Readout.details($0, expanded: expanded) } ?? Readout.noBatteryDetails
@@ -101,7 +102,6 @@ final class StatusController: NSObject, NSMenuDelegate {
   }
 }
 
-/// Reports the pointer entering and leaving the status button. Clicks pass through to the button.
 private final class HoverView: NSView {
   var onEnter: (() -> Void)?
   var onExit: (() -> Void)?

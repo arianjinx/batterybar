@@ -1,7 +1,6 @@
 import AppKit
 import BatteryBarCore
 
-/// Owns the status item, the reader, the alerts and the settings, and redraws only when IOKit reports a change.
 final class AppDelegate: NSObject, NSApplicationDelegate {
   private static let settingsKey = "settings"
 
@@ -26,8 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     refresh()
   }
 
-  /// A menu bar app shows no main menu, but AppKit finds key equivalents there. Without it, Copy, Paste,
-  /// Select All and Undo do nothing in the thresholds field, and Command-W does not close Settings.
+  /// AppKit finds key equivalents only in the main menu, which a menu bar app never shows. Without one,
+  /// Copy, Paste, Select All and Undo do nothing in the thresholds field, and Command-W does not close Settings.
   private static func keyboardMenu() -> NSMenu {
     func menu(_ title: String, _ items: [(String, String, NSEvent.ModifierFlags, Selector)]) -> NSMenuItem {
       let submenu = NSMenu(title: title)
@@ -49,7 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     return main
   }
 
-  /// Opening the app again from Finder shows Settings, the way back when the icon is hidden.
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
     showSettings()
     return false
@@ -76,7 +74,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     render()
   }
 
-  /// Every saved setting goes, and the icon, menu and alerts follow at once.
   private func resetToDefaults() -> Settings {
     ResetToDefaults.run()
     settings = Settings.load(UserDefaults.standard.data(forKey: Self.settingsKey))

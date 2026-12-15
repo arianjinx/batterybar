@@ -1,7 +1,6 @@
 import AppIntents
 import BatteryBarCore
 
-/// The Shortcuts action: the battery's level, adapter, power draw, time left or to full, and condition, as text.
 nonisolated struct GetBatteryDetails: AppIntent {
   static let title: LocalizedStringResource = "Get Battery Details"
   static let description = IntentDescription(

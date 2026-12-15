@@ -6,13 +6,9 @@ public enum Readout {
     percentSign ? "\(battery.percent)%" : "\(battery.percent)"
   }
 
+  /// The hover text: the time left or to full, or the state while macOS has no estimate.
   public static func bubble(_ battery: Battery) -> String {
-    switch battery.charge {
-    case .discharging(let minutes): minutes.map { "\(clock(minutes: $0)) left" } ?? "Calculating…"
-    case .charging(let minutes): minutes.map { "\(clock(minutes: $0)) to full" } ?? "Charging"
-    case .full: "Charged"
-    case .notCharging: "Not charging"
-    }
+    summary(battery.charge)
   }
 
   /// The hover text and menu lines when the Mac has no battery.
@@ -34,7 +30,7 @@ public enum Readout {
     if let health = battery.healthPercent { lines.append("Maximum Capacity: \(health)%") }
     if let watts = battery.watts {
       let label = if case .charging = battery.charge { "Charge Rate" } else { "Power Draw" }
-      lines.append(String(format: "\(label): %.1f W", abs(watts)))
+      lines.append("\(label): \(String(format: "%.1f", abs(watts))) W")
     }
     return lines
   }

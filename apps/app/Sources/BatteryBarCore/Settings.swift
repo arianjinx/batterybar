@@ -48,9 +48,11 @@ public struct Settings: Codable, Equatable, Sendable {
   public init() {}
 
   public init(from decoder: Decoder) throws {
-    let c = try decoder.container(keyedBy: CodingKeys.self)
+    let container = try decoder.container(keyedBy: CodingKeys.self)
     let fallback = Settings()
-    func value<T: Decodable>(_ key: CodingKeys, _ standard: T) -> T { (try? c.decodeIfPresent(T.self, forKey: key)) ?? standard }
+    func value<T: Decodable>(_ key: CodingKeys, _ standard: T) -> T {
+      (try? container.decodeIfPresent(T.self, forKey: key)) ?? standard
+    }
     lowAlerts = value(.lowAlerts, fallback.lowAlerts)
     lowThresholds = Self.clean(value(.lowThresholds, fallback.lowThresholds))
     fullAlert = value(.fullAlert, fallback.fullAlert)
@@ -66,8 +68,13 @@ public struct Settings: Codable, Equatable, Sendable {
     data.flatMap { try? JSONDecoder().decode(Settings.self, from: $0) } ?? Settings()
   }
 
+  /// The settings as JSON. Every field is a plain value, so encoding cannot fail.
   public func encoded() -> Data {
-    (try? JSONEncoder().encode(self)) ?? Data()
+    do {
+      return try JSONEncoder().encode(self)
+    } catch {
+      preconditionFailure("Settings failed to encode: \(error)")
+    }
   }
 
   /// True when the item should be out of the menu bar for this reading. A Mac with no battery never hides it.

@@ -114,11 +114,9 @@ enum BatteryIcon {
     NSBezierPath(roundedRect: nub, xRadius: 1, yRadius: 1).fill()
 
     if let string {
-      // Center the ink, not the line box, which adds descender room under the digits.
       let width = string.size(withAttributes: inside).width
       drawCentered(string, attributes: inside, x: (body.width - width) / 2, height: body.height)
     } else {
-      // A fill of at least 3 points keeps its rounded ends, so a low battery still shows some charge; 0% shows none.
       let full = body.width - fillInset * 2
       if key.level > 0 {
         let width = max(minFill, (full * CGFloat(key.level) / 100).rounded())

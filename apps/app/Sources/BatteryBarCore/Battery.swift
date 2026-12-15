@@ -30,8 +30,8 @@ public enum Condition: String, Equatable, Sendable, CaseIterable {
 
 /// One reading of the internal battery, parsed from IOKit at the boundary.
 public struct Battery: Equatable, Sendable {
-  /// 0...100.
-  public var percent: Int
+  /// The charge in 0...100. `init` stops the program on any other value.
+  public let percent: Int
   public var charge: Charge
   public var cycleCount: Int?
   /// Full-charge capacity as a percentage of design capacity.
@@ -47,6 +47,7 @@ public struct Battery: Equatable, Sendable {
     percent: Int, charge: Charge, cycleCount: Int? = nil, healthPercent: Int? = nil, watts: Double? = nil,
     adapterWatts: Int? = nil, lowPowerMode: Bool = false
   ) {
+    precondition((0...100).contains(percent), "a battery percent is 0...100, not \(percent)")
     self.percent = percent
     self.charge = charge
     self.cycleCount = cycleCount

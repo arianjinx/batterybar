@@ -1,8 +1,6 @@
 import AppKit
 import BatteryBarCore
 
-// `--print` prints one reading as `<percent> <state> <minutes or ->` and exits, so scripts/score can
-// compare it with `pmset -g batt`.
 if CommandLine.arguments.dropFirst().first == "--print" {
   guard let battery = PowerReader.read() else {
     print("none")

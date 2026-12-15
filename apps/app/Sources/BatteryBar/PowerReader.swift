@@ -3,7 +3,6 @@ import Foundation
 import IOKit
 import IOKit.ps
 
-/// Reads IOKit and calls `onChange` on the main run loop whenever the power source changes. No timer.
 final class PowerReader {
   private let onChange: () -> Void
   private var source: CFRunLoopSource?
@@ -20,7 +19,6 @@ final class PowerReader {
     if let source { CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes) }
   }
 
-  /// The internal battery now, or nil on a Mac without one.
   static func read() -> Battery? {
     guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
       let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
@@ -37,7 +35,6 @@ final class PowerReader {
     return nil
   }
 
-  /// The battery's registry entry, looked up once and kept for the life of the app.
   private static let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
 
   private static func registry() -> [String: Any]? {

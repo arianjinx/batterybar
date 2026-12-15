@@ -80,6 +80,11 @@ func realRegistry() -> [String: Any] { [
     #expect(Battery.parse(powerSource: ["Type": "InternalBattery"], registry: nil) == nil)
   }
 
+  @Test func aPercentOutside0To100StopsTheProgram() async {
+    await #expect(processExitsWith: .failure) { _ = Battery(percent: 101, charge: .full) }
+    await #expect(processExitsWith: .failure) { _ = Battery(percent: -1, charge: .full) }
+  }
+
   @Test func clockFormatsHoursAndMinutes() {
     #expect(Readout.clock(minutes: 5) == "0:05")
     #expect(Readout.clock(minutes: 130) == "2:10")
