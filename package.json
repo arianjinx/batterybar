@@ -15,7 +15,14 @@
     "score": "scripts/score",
     "bundle": "scripts/bundle.sh",
     "install:app": "scripts/bundle.sh --install",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "release": "scripts/release.sh"
   },
-  "trustedDependencies": []
+  "trustedDependencies": [],
+  "description": "macOS menu bar battery: percent inside the icon, time left on hover. One native Swift binary.",
+  "license": "MIT",
+  "cask": {
+    "desc": "Shows the battery percentage inside the menu bar icon",
+    "zap": []
+  }
 }
