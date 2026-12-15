@@ -140,15 +140,9 @@ enum BatteryIcon {
     if key.lowPower { NSBezierPath(ovalIn: NSRect(x: x, y: snap(body.height / 2 - 2), width: 4, height: 4)).fill() }
   }
 
-  /// The SF Symbols power plug, drawn black so the template tints it, centered in `rect`.
+  /// The shared plug glyph, filled because the Mac is on power, in a square as tall as `rect` and centered on it.
   private static func plug(in rect: NSRect) {
-    let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
-    guard let symbol = NSImage(systemSymbolName: "powerplug.fill", accessibilityDescription: nil)?
-      .withSymbolConfiguration(config)
-    else { return }
-    let size = symbol.size
-    let origin = NSPoint(x: rect.midX - size.width / 2, y: snap(rect.midY - size.height / 2))
-    symbol.draw(in: NSRect(origin: origin, size: size))
+    Glyph.plug.draw(in: NSRect(x: rect.midX - rect.height / 2, y: rect.minY, width: rect.height, height: rect.height), filled: true)
   }
 
   /// A lightning bolt whose ink fills `rect` exactly, so centering the rect centers the bolt.
