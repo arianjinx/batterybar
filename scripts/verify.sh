@@ -12,6 +12,9 @@ while IFS= read -r f; do
   case $(head -1 "$f") in '#!'*sh*) bash -n "$f" || fail "$f does not parse" ;; esac
 done < <(git ls-files .agents .githooks scripts)
 
+# Swift: the guideline's rules a grep can hold.
+scripts/swift-lint.sh || fail "scripts/swift-lint.sh found Swift that breaks the guideline"
+
 # Install: the frozen lockfile, offline.
 bun install --frozen-lockfile --offline >/dev/null 2>&1 \
   || fail "bun install --frozen-lockfile --offline failed; run .agents/setup once online"
