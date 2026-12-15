@@ -22,9 +22,12 @@ out=.build/drive
 mkdir -p "$out"
 shell=()
 for f in apps/app/Sources/BatteryBar/*.swift; do [ "$(basename "$f")" = main.swift ] || shell+=("$f"); done
-if [ ! -x "$out/drive" ] || [ -n "$(find apps/app/Sources scripts/drive -name '*.swift' -newer "$out/drive")" ]; then
-  swiftc -O -parse-as-library -module-name BatteryBarCore -emit-library -static -emit-module \
+approachable=(-enable-upcoming-feature NonisolatedNonsendingByDefault -enable-upcoming-feature InferIsolatedConformances)
+if [ ! -x "$out/drive" ] || [ -n "$(find apps/app/Sources scripts/drive -name '*.swift' -newer "$out/drive")" ] \
+  || [ scripts/drive.sh -nt "$out/drive" ]; then
+  swiftc -O "${approachable[@]}" -parse-as-library -module-name BatteryBarCore -emit-library -static -emit-module \
     -emit-module-path "$out" -o "$out/libBatteryBarCore.a" apps/app/Sources/BatteryBarCore/*.swift
-  swiftc -O -default-isolation MainActor -I "$out" -L "$out" -lBatteryBarCore scripts/drive/main.swift "${shell[@]}" -o "$out/drive"
+  swiftc -O "${approachable[@]}" -default-isolation MainActor -I "$out" -L "$out" -lBatteryBarCore \
+    scripts/drive/main.swift "${shell[@]}" -o "$out/drive"
 fi
 "$out/drive" "$@"
