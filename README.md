@@ -4,7 +4,7 @@
 
 macOS menu bar battery: percent inside the icon, time left on hover. One native Swift binary.
 
-<!-- Screenshot slot: save docs/screenshot.png, the BatteryBar icon and its menu in the menu bar, then put ![The BatteryBar icon and its menu in the menu bar](docs/screenshot.png) here. -->
+![BatteryBar's menu bar icon, hover bubble and Settings](docs/screenshot.png)
 
 BatteryBar replaces the menu bar battery icon with one that shows the percent inside it. Hover over it to see the time left, or the time until full while charging. Click it to see the battery's state and the power source, with the adapter's wattage. Hold Option while you click to also see the cycle count, the battery's health and condition, and the power in watts.
 
