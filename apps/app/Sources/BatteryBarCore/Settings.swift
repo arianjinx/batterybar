@@ -8,9 +8,9 @@ public enum HidePolicy: String, Codable, CaseIterable, Sendable {
 
   public var title: String {
     switch self {
-    case .never: "Never"
-    case .onPower: "While on Power"
-    case .whenFull: "When Fully Charged"
+    case .never: "Always Show"
+    case .onPower: "Hide While on Power"
+    case .whenFull: "Hide When Fully Charged"
     }
   }
 }

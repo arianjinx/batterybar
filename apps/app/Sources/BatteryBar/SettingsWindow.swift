@@ -12,9 +12,9 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private let onReset: () -> Settings
   private let onClose: () -> Void
 
-  private let lowAlerts = NSButton(checkboxWithTitle: "When the battery is low", target: nil, action: nil)
+  private let lowAlerts = NSButton(checkboxWithTitle: "Low battery", target: nil, action: nil)
   private let thresholds = NSTextField()
-  private let fullAlert = NSButton(checkboxWithTitle: "When the battery is fully charged", target: nil, action: nil)
+  private let fullAlert = NSButton(checkboxWithTitle: "Fully charged", target: nil, action: nil)
   private let sound = NSButton(checkboxWithTitle: "Play a sound", target: nil, action: nil)
   private let hide = NSPopUpButton()
   private let style = NSPopUpButton()
@@ -117,27 +117,27 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
   private func layout() -> NSView {
     let notificationSettings = NSButton(title: "Notification Settings…", target: self, action: #selector(openNotificationSettings))
     let reset = NSButton(title: "Reset to Defaults…", target: self, action: #selector(confirmReset))
-    for popup in [hide, style] { popup.widthAnchor.constraint(equalToConstant: 170).isActive = true }
+    for popup in [hide, style] { popup.widthAnchor.constraint(equalToConstant: 200).isActive = true }
     let levels = NSStackView(views: [thresholds, NSTextField(labelWithString: "%")])
     levels.spacing = 4
     let previews = NSStackView(views: [bar(lightPreview, .aqua), bar(darkPreview, .darkAqua)])
     previews.spacing = 8
     let empty = NSGridCell.emptyContentView
     let grid = NSGridView(views: [
-      [label("Notify me:"), lowAlerts],
+      [label("Alerts:"), lowAlerts],
       [empty, indented(levels)],
       [empty, indented(help("Up to four levels, separated by commas."))],
       [empty, fullAlert],
       [empty, sound],
       [empty, notificationSettings],
-      [label("Icon style:"), style],
+      [label("Icon:"), style],
       [empty, percentSign],
       [empty, previews],
       [empty, help("Preview in a light and a dark menu bar.")],
-      [label("Hide the icon:"), hide],
-      [empty, help("To open Settings while the icon is hidden, open BatteryBar again.")],
+      [empty, hide],
+      [empty, help("While hidden, open BatteryBar again for Settings.")],
       [label("Menu:"), details],
-      [empty, indented(help("Cycle count, maximum capacity and power. Or hold Option when you open the menu."))],
+      [empty, indented(help("Cycle count, capacity, power. Or Option-click."))],
     ])
     grid.column(at: 0).xPlacement = .trailing
     grid.column(at: 1).xPlacement = .leading
@@ -145,7 +145,7 @@ final class SettingsWindow: NSObject, NSWindowDelegate {
     grid.rowAlignment = .firstBaseline
     grid.columnSpacing = 8
     grid.rowSpacing = 8
-    for (row, padding) in [(2, -4), (5, 4), (6, 20), (8, 4), (9, -2), (10, 12), (11, -4), (12, 20), (13, -4)] as [(Int, CGFloat)] {
+    for (row, padding) in [(2, -4), (5, 4), (6, 20), (8, 4), (9, -2), (10, 8), (11, -4), (12, 20), (13, -4)] as [(Int, CGFloat)] {
       grid.row(at: row).topPadding = padding
     }
     grid.row(at: 8).yPlacement = .center
