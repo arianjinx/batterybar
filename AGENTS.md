@@ -2,7 +2,7 @@
 
 A macOS menubar app that replaces the system battery icon. The icon is a battery outline with the percentage inside it. Hovering shows a bubble with the time left, or the time to full while charging. Clicking opens a menu with the details. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, and the app runs only on the owner's Mac.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, no launch date and no paying user.
 
 - `apps/app/Sources/BatteryBarCore`: the pure core. `Battery` is one reading, and `Charge` says what the battery is doing. `Battery.parse` turns the IOKit power-source, registry and adapter dictionaries into a `Battery`. `Readout` turns a `Battery` into the text the app shows. `Settings` is what the user sets, saved as JSON. `Alerts` decides when to post a low or full notification.
 - `apps/app/Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble (`Bubble`, one panel reused), the menu, the Settings window and the notifications, and holds the Shortcuts action (`Shortcuts.swift`). It redraws only when IOKit posts a power-source change or Low Power Mode changes, and only when the icon's `BatteryIcon.Key` changed. `BatteryBar --print` prints one reading and exits, for `scripts/score`.
@@ -10,8 +10,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
 - The packaged app adds itself to Login Items on its first run.
 - `apps/app/Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item and its place in the menu bar (`menuBarOrder`, left to right), the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
-- The brand every menu bar app follows, for the name, the app icon, its colours, the menu bar glyph, the credit and the README header, is [menubar-apps.md](https://github.com/arianjinx/standards/blob/main/brand/menubar-apps.md) in the standards repository. Its [icon prompts](https://github.com/arianjinx/standards/blob/main/brand/icon-prompt.md) make this app's icon. A brand change lands there first.
-- The stack rules are `build/stack.md` in arianjinx-mode.
+- App Sandbox is off on purpose: BatteryBar reads only IOKit's power sources and its own settings and makes no network call, so the sandbox would guard nothing, and it would move the settings into a container and change the uninstall steps. The release keeps the hardened runtime and has no entitlements.
 
 ## Commands
 
@@ -34,7 +33,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Deploys
 
-Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again.
+Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh` builds the signed, notarized DMG and the Homebrew cask for a GitHub Release; the owner publishes it.
 
 ## Goal
 
