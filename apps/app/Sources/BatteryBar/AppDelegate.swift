@@ -12,9 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var battery: Battery?
   private var settingsWindow: SettingsWindow?
   private var lowPowerObserver: NSObjectProtocol?
+  private lazy var keyboardMenu = Self.keyboardMenu()
 
   func applicationDidFinishLaunching(_ notification: Notification) {
-    NSApp.mainMenu = Self.keyboardMenu()
     Signature.shared.enableLoginOnFirstRun()
     notifier.prepare(settings)
     reader = PowerReader { [weak self] in self?.refresh() }
@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// AppKit finds key equivalents only in the main menu, which a menu bar app never shows. Without one,
   /// Copy, Paste, Select All and Undo do nothing in the thresholds field, and Command-W does not close Settings.
+  /// Settings sets it on open: setting a main menu loads the SF Symbol catalog, about 5 MB, so launch skips it.
   private static func keyboardMenu() -> NSMenu {
     func menu(_ title: String, _ items: [(String, String, NSEvent.ModifierFlags, Selector)]) -> NSMenuItem {
       let submenu = NSMenu(title: title)
@@ -87,6 +88,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       settings: settings, onChange: { [weak self] in self?.apply($0) },
       onReset: { [unowned self] in resetToDefaults() }, onClose: { [weak self] in self?.settingsWindow = nil })
     settingsWindow = window
+    NSApp.mainMenu = keyboardMenu
     window.preview(battery)
     window.show()
   }
