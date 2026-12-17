@@ -9,6 +9,7 @@ BatteryBar climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has a 
 | R2 | Never wrong | Menu bar order | of the four apps in `Signature.menuBarOrder`, those with a saved menu bar spot, counted only while every saved spot keeps the left-to-right order (`--device`), higher is better | 3/4 | 4/4 |
 | R3 | Never slow | Idle wakeups | wakeups per second of the installed app at rest, over 10 seconds (`--device`), lower is better | 60.1/s | an empty AppKit status item over the same 10 seconds: 0.1/s |
 | R4 | Never slow | Memory | physical footprint of the installed app in MB (`--device`), lower is better | 27.0 MB | the empty status item plus 2 MB: 13.0 MB |
+| R6 | Never slow | Floor | physical footprint of the installed app in MB, the same reading as R4 (`--device`); it passes under 20 MB | not measured | under 20 MB, the floor every menu bar app holds |
 | R5 | A person | Taste | the owner signs off on the icon, bubble and menu in a light and a dark menu bar | manual | the owner's yes |
 
 The baseline ran on `3a1661a` with the scaffold on top, on Darwin arm64, Apple M4, 10 cores. Its R3 of 60.1/s was a meter bug: `top` without `-c d` prints the idle wakeups since the process started, and the meter divided that by 10. With `-c d` the same app, up 2 h 45 min, read 0.0/s, the same as the empty item. Memory did grow with uptime: 12.0 MB fresh, 25.0 MB after 2 h 45 min.
@@ -19,7 +20,7 @@ Climb in order: a rung above an unmet one does not count. Speed rungs start afte
 
 ## Measuring
 
-- R3 and R4 measure the installed app. Run `bun run install:app` so it is this commit, wait 10 seconds, then `scripts/score --device`.
+- R3, R4 and R6 measure the installed app. Run `bun run install:app` so it is this commit, wait 10 seconds, then `scripts/score --device`.
 - A speed claim counts only as the median of at least 6 interleaved runs, old build and new build in turn, each beside its own empty status item, with both commits written down.
 - To find a cause: for R1, the field that differs, the `Battery.parse` branch behind it, and `ioreg -rn AppleSmartBattery`. For R2, the score's `spots`. For R3, `sample <pid> 5` on the installed app. For R4, `footprint <pid>`.
 - A parse or text bug gets a test in `apps/app/Tests/BatteryBarCoreTests`, built from the real dictionary that broke it.
