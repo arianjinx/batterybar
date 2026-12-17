@@ -9,7 +9,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 - `docs/notes/spec-2026-12-11-feature-gaps.md` lists the features and how each one works.
 - Hide the system indicator in System Settings > Control Center > Battery. The menu links there.
 - The packaged app adds itself to Login Items on its first run.
-- `apps/app/Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item and its place in the menu bar (`menuBarOrder`, left to right), the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
+- `apps/app/Sources/BatteryBar/Signature.swift` is the maker's standard, the same in each of his menubar apps. It sets the bundle id family `me.arianpradana.<app>`, the login item, the status item saved under the app id, the end of the menu (Settings… when the app has one, Start at Login, About, Quit), the About panel and the credit line "Made by arianjinx · arianpradana.me". Change it only as part of changing that standard, byte for byte the same in every app.
 - App Sandbox is off on purpose: BatteryBar reads only IOKit's power sources and its own settings and makes no network call, so the sandbox would guard nothing, and it would move the settings into a container and change the uninstall steps. The release keeps the hardened runtime and has no entitlements.
 
 ## Commands

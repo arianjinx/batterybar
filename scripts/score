@@ -7,8 +7,7 @@ usage() {
 usage: scripts/score [--no-gate] [--device]
 Prints one JSON object with every rung of GOAL.md.
   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
-  --device   also measure R2 to R4 and R6 on this Mac: the saved menu bar order of the four apps, and the
-             idle wakeups and memory of the installed /Applications/BatteryBar.app against an empty
+  --device   also measure R3, R4 and R6 on this Mac: the idle wakeups and memory of the installed /Applications/BatteryBar.app against an empty
              status item. Without it they print null.
 EOF
 }
@@ -69,23 +68,8 @@ r1=$(jq -n --arg ours "$ours" --arg before "$before" --arg after "$after" '
        ours: $ours, pmset: $before, first_fail: ($fails[0] // null)}
   end')
 
-r2=null r3=null r4=null r6=null
+r3=null r4=null r6=null
 if [ "$device" = 1 ]; then
-  # R2: each app's saved menu bar spot, a distance from the right edge, so the leftmost app has the largest.
-  order=$(sed -n 's/.*static let menuBarOrder = \[\(.*\)\].*/\1/p' apps/app/Sources/BatteryBar/Signature.swift | tr -d '"' | tr ',' '\n' | tr -d ' ')
-  spots="[]"
-  for app in $order; do
-    spot=$(defaults read "me.arianpradana.$app" "NSStatusItem Preferred Position $app" 2>/dev/null || true)
-    spots=$(jq -c --arg app "$app" --arg spot "$spot" '. + [{app: $app, spot: ($spot | if . == "" then null else tonumber end)}]' <<<"$spots")
-  done
-  r2=$(jq -c '
-    (map(select(.spot == null)) | map("\(.app): no saved spot")) as $missing
-    | ([range(0; length - 1) as $i | select(.[$i].spot != null and .[$i + 1].spot != null and .[$i].spot <= .[$i + 1].spot)
-        | "\(.[$i].app) (\(.[$i].spot)) is not left of \(.[$i + 1].app) (\(.[$i + 1].spot))"]) as $out
-    | (length - ($missing | length)) as $saved
-    | {name: "Menu bar order", score: "\(if ($out | length) > 0 then 0 else $saved end)/\(length)",
-       pass: (if ($out | length) > 0 then 0 else $saved end), total: length, spots: ., first_fail: (($out + $missing)[0] // null)}' <<<"$spots")
-
   # R3 and R4: the installed app beside an empty status item, over the same 10 seconds.
   pid=$(pgrep -f '^/Applications/BatteryBar.app/Contents/MacOS/BatteryBar$' | head -1 || true)
   if [ -z "$pid" ]; then
@@ -116,7 +100,7 @@ fi
 
 jq -n --arg commit "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +dirty)" \
   --arg hw "$(uname -sm), $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores" \
-  --arg r0 "$r0" --arg r0f "$r0_fail" --argjson r1 "$r1" --argjson r2 "$r2" --argjson r3 "$r3" --argjson r4 "$r4" --argjson r6 "$r6" '{
+  --arg r0 "$r0" --arg r0f "$r0_fail" --argjson r1 "$r1" --argjson r3 "$r3" --argjson r4 "$r4" --argjson r6 "$r6" '{
   commit: $commit, hardware: $hw,
   R0: {name: "Gate", score: $r0, first_fail: (if $r0f == "" then null else $r0f end)},
-  R1: $r1, R2: $r2, R3: $r3, R4: $r4, R6: $r6}'
+  R1: $r1, R3: $r3, R4: $r4, R6: $r6}'
