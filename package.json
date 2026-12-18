@@ -19,7 +19,7 @@
     "release": "scripts/release.sh"
   },
   "trustedDependencies": [],
-  "description": "macOS menu bar battery: percent inside the icon, time left on hover. One native Swift binary.",
+  "description": "macOS menu bar app that shows the battery percent inside its icon. One native Swift binary.",
   "license": "MIT",
   "cask": {
     "desc": "Shows the battery percentage inside the menu bar icon",
