@@ -17,7 +17,7 @@ It can notify you at the low levels you pick and when the battery is full. It ca
 3. Open BatteryBar from Applications. The battery icon appears in the menu bar.
 4. To hide the macOS battery icon, open System Settings › Control Center › Battery. The BatteryBar menu links there.
 
-BatteryBar needs macOS 14 or later on a Mac with Apple silicon and a battery. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to Login Items, so it starts each time you log in. Turn that off with Start at Login in its menu.
+BatteryBar needs macOS 14 or later on a Mac with Apple silicon and a battery. Each release is signed and notarized by Apple, so it opens with no warning. On its first run it adds itself to System Settings › General › Login Items & Extensions (Login Items on macOS 14), so it starts each time you log in. Turn that off with Start at Login in its menu.
 
 ## Use
 
