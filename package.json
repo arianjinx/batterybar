@@ -20,9 +20,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that shows the battery percent inside its icon. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Shows the battery percentage inside the menu bar icon",
-    "zap": []
-  }
+  "license": "MIT"
 }
