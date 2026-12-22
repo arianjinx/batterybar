@@ -2,7 +2,7 @@
 
 A macOS menubar app that replaces the system battery icon. The icon is a battery outline with the percentage inside it. Hovering shows a bubble with the time left, or the time to full while charging. Clicking opens a menu with the details. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it reads IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, no launch date and no paying user.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it reads IOKit and lives in the menu bar. Early: `LAUNCH.md` has it at stage 4, a public small bet, with no launch date and no paying user.
 
 - `apps/app/Sources/BatteryBarCore`: the pure core. `Battery` is one reading, and `Charge` says what the battery is doing. `Battery.parse` turns the IOKit power-source, registry and adapter dictionaries into a `Battery`. `Readout` turns a `Battery` into the text the app shows. `Settings` is what the user sets, saved as JSON. `Alerts` decides when to post a low or full notification.
 - `apps/app/Sources/BatteryBar`: the AppKit shell. It reads IOKit, draws the icon, shows the hover bubble (`Bubble`, one panel reused), the menu, the Settings window and the notifications, and holds the Shortcuts action (`Shortcuts.swift`). It redraws only when IOKit posts a power-source change or Low Power Mode changes, and only when the icon's `BatteryIcon.Key` changed. `BatteryBar --print` prints one reading and exits, for `scripts/score`.
