@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive and prove BatteryBar, the macOS menu bar battery app, on this Mac. Use after any change to apps/app/Sources/, scripts/bundle.sh or the menu bar behavior, to render the icon and Settings window, check memory budgets, install the app and score it against pmset. Covers the icon, hover bubble, menu, Settings, alerts, hiding and the Shortcuts action.
+description: Drive and prove BatteryBar, the macOS menu bar battery app, on this Mac. Use to check the one thing a change touched, such as a render of the icon or the Settings window. Run the whole run, with memory budgets, the install and the score against pmset, only when the owner asks. Covers the icon, hover bubble, menu, Settings, alerts, hiding and the Shortcuts action.
 ---
 
 # Verify BatteryBar
