@@ -10,7 +10,7 @@
 
 ## How to get to it (user POV)
 
-It sits in the menu bar at the saved spot, right of the other menubar apps in `Signature.menuBarOrder`. Settings… > Menu bar changes its style and percent sign.
+It sits in the menu bar at the saved spot. Settings… > Menu bar changes its style and percent sign.
 
 ## Driving it with scripts/drive.sh
 

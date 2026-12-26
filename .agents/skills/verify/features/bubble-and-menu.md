@@ -5,7 +5,7 @@
 - Hovering shows the time left, the time to full, "Charged" or "Not charging".
 - Clicking opens the state and power source, with the adapter's wattage on power and "Low Power Mode: On" when it is.
 - Holding Option while clicking, or the Settings option, adds the cycle count, health with its condition (Good, Fair, Poor) and the power draw.
-- Links to Battery Settings, the app's Notification Settings and the Control Center page that hides the system icon, then Settings…, Start at Login, About and Quit.
+- Links to Battery Settings and the Control Center page that hides the system icon, then Settings…, Start at Login, About and Quit.
 
 ## How to get to it (user POV)
 
